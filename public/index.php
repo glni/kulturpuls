@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 require __DIR__ . '/database.php';
 
-$now = new DateTimeImmutable('now', new DateTimeZone('Europe/Copenhagen'));
+const FESTIVAL_TIMEZONE = 'Europe/Copenhagen';
+
+$now = new DateTimeImmutable('now', new DateTimeZone(FESTIVAL_TIMEZONE));
 $database = connectToDatabase();
 $categories = $database->query('SELECT name FROM categories ORDER BY name')->fetchAll(PDO::FETCH_COLUMN);
 $program = $database->prepare(<<<SQL
     SELECT events.id, events.title, events.description, events.starts_at, events.ends_at,
            events.location, events.price, events.minimum_age, categories.name AS category,
-           stages.name AS stage
+           stages.name AS stage, event_images.event_id AS image_event_id
     FROM events
     JOIN categories ON categories.id = events.category_id
     LEFT JOIN stages ON stages.id = events.scene_id
+    LEFT JOIN event_images ON event_images.event_id = events.id
     WHERE events.ends_at > :now
        OR (events.ends_at IS NULL AND events.starts_at >= :today)
     ORDER BY events.starts_at, events.id
@@ -31,7 +34,7 @@ function escape(string $value): string
 
 function eventTime(string $value): string
 {
-    $date = new DateTimeImmutable($value, new DateTimeZone('Europe/Copenhagen'));
+    $date = new DateTimeImmutable($value, new DateTimeZone(FESTIVAL_TIMEZONE));
     return '<time datetime="' . $date->format('Y-m-d\TH:i') . '">'
         . $date->format('j.n.Y') . ' kl. ' . $date->format('H.i') . '</time>';
 }
@@ -106,7 +109,9 @@ function eventPrice(?string $price): string
                     <?php foreach ($events as $event): ?>
                         <article class="event-card">
                             <div class="event-photo">
-                                <img class="event-image" src="event-image.php?id=<?= (int) $event['id'] ?>" alt="">
+                                <?php if ($event['image_event_id'] !== null): ?>
+                                    <img class="event-image" src="event-image.php?id=<?= (int) $event['image_event_id'] ?>" alt="">
+                                <?php endif; ?>
                                 <span class="event-category"><?= escape($event['category']) ?></span>
                             </div>
                             <div class="card-intro">
@@ -156,7 +161,9 @@ function eventPrice(?string $price): string
     <?php foreach ($events as $event): ?>
         <dialog id="event-<?= (int) $event['id'] ?>" class="event-dialog" aria-labelledby="event-<?= (int) $event['id'] ?>-titel">
             <div class="event-photo">
-                <img class="event-image" src="event-image.php?id=<?= (int) $event['id'] ?>" alt="">
+                <?php if ($event['image_event_id'] !== null): ?>
+                    <img class="event-image" src="event-image.php?id=<?= (int) $event['image_event_id'] ?>" alt="">
+                <?php endif; ?>
                 <span class="event-category"><?= escape($event['category']) ?></span>
                 <button type="button" class="dialog-close" commandfor="event-<?= (int) $event['id'] ?>" command="close" aria-label="Luk detaljevisning" autofocus>
                     <img src="assets/luk.svg" alt="" width="24" height="24">

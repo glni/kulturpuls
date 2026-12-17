@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # The MySQL entrypoint sources this file after schema.sql and seed.sql.
-# To upgrade an existing volume, or after manually importing seed.sql:
+# To upgrade an existing volume, or fill images after a manual SQL import:
 # docker compose up -d --wait mysql
 # docker compose exec -T mysql bash /docker-entrypoint-initdb.d/zz-event-images.sh
 (
@@ -13,7 +13,7 @@
     film=$(base64 -w 0 /festival-assets/fotowalk.png)
     literature=$(base64 -w 0 /festival-assets/quiz-og-hygge.png)
 
-    # Keep any images already assigned to events when this import is rerun.
+    # Create the table on older volumes and keep any images already assigned.
     MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-character-set=utf8mb4 \
         --user="$MYSQL_USER" --database="$MYSQL_DATABASE" <<SQL
 CREATE TABLE IF NOT EXISTS event_images (

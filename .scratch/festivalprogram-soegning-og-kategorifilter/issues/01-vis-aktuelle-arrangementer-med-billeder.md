@@ -4,6 +4,8 @@
 
 **Blocked by:** Ingen (kan startes med det samme).
 
+**Type:** implementation
+
 **Status:** resolved
 
 - [x] Festivalprogrammet bruger de faktiske arrangementer og deres kategorier fra MySQL. Kommende og igangværende arrangementer vises med tidligste starttid først, og afsluttede arrangementer udelades.
