@@ -9,9 +9,9 @@ const FESTIVAL_TIMEZONE = 'Europe/Copenhagen';
 $now = new DateTimeImmutable('now', new DateTimeZone(FESTIVAL_TIMEZONE));
 $database = connectToDatabase();
 $categories = $database->query('SELECT id, name FROM categories ORDER BY name')->fetchAll(PDO::FETCH_KEY_PAIR);
-$requestedCategory = $_GET['category'] ?? '';
-$selectedCategory = is_string($requestedCategory) && isset($categories[$requestedCategory])
-    ? $requestedCategory
+$requestedCategoryId = $_GET['category'] ?? '';
+$selectedCategoryId = is_string($requestedCategoryId) && isset($categories[$requestedCategoryId])
+    ? $requestedCategoryId
     : '';
 $program = $database->prepare(<<<SQL
     SELECT events.id, events.category_id, events.title, events.description, events.starts_at, events.ends_at,
@@ -30,10 +30,10 @@ $program->execute([
 ]);
 $events = $program->fetchAll(PDO::FETCH_ASSOC);
 $hasCurrentEvents = $events !== [];
-if ($selectedCategory !== '') {
+if ($selectedCategoryId !== '') {
     $events = array_filter(
         $events,
-        static fn (array $event): bool => (string) $event['category_id'] === $selectedCategory,
+        static fn (array $event): bool => (string) $event['category_id'] === $selectedCategoryId,
     );
 }
 
@@ -92,7 +92,7 @@ function eventImageUrl(?string $filename): ?string
         <main>
             <form class="program-controls" method="get">
                 <div class="categories" role="group" aria-label="Kategorier">
-                    <button type="submit" name="category" value="" aria-pressed="<?= $selectedCategory === '' ? 'true' : 'false' ?>">
+                    <button type="submit" name="category" value="" aria-pressed="<?= $selectedCategoryId === '' ? 'true' : 'false' ?>">
                         <picture>
                             <source media="(min-width: 68rem)" srcset="assets/alle-desktop.svg" width="18" height="18">
                             <img src="assets/alle.svg" alt="" width="16" height="16">
@@ -101,18 +101,18 @@ function eventImageUrl(?string $filename): ?string
                     </button>
                     <?php
                     $categoryIcons = ['Musik' => 'musik', 'Kreative værksteder' => 'workshop'];
-                    foreach ($categories as $categoryId => $category):
-                        $icon = $categoryIcons[$category] ?? null;
+                    foreach ($categories as $categoryId => $categoryName):
+                        $icon = $categoryIcons[$categoryName] ?? null;
                     ?>
                     <button type="submit" name="category" value="<?= escape((string) $categoryId) ?>"
-                            aria-pressed="<?= $selectedCategory === (string) $categoryId ? 'true' : 'false' ?>">
+                            aria-pressed="<?= $selectedCategoryId === (string) $categoryId ? 'true' : 'false' ?>">
                         <?php if ($icon !== null): ?>
                             <picture>
                                 <source media="(min-width: 68rem)" srcset="assets/<?= $icon ?>-desktop.svg" width="18" height="18">
                                 <img src="assets/<?= $icon ?>.svg" alt="" width="16" height="16">
                             </picture>
                         <?php endif; ?>
-                        <?= escape($category) ?>
+                        <?= escape($categoryName) ?>
                     </button>
                     <?php endforeach; ?>
                 </div>
