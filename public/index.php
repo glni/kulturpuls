@@ -14,7 +14,7 @@ $selectedCategoryId = is_string($requestedCategoryId) && isset($categories[$requ
     ? $requestedCategoryId
     : '';
 $requestedSearch = $_GET['q'] ?? '';
-$search = is_string($requestedSearch) ? trim($requestedSearch) : '';
+$search = is_string($requestedSearch) ? $requestedSearch : '';
 $program = $database->prepare(<<<SQL
     SELECT events.id, events.category_id, events.title, events.description, events.starts_at, events.ends_at,
            events.location, events.price, events.minimum_age, categories.name AS category,
