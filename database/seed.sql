@@ -14,7 +14,7 @@ INSERT INTO `stages` (`name`) VALUES
 
 INSERT INTO `events` (
     `title`, `description`, `starts_at`, `location`, `price`,
-    `category_id`, `ends_at`, `minimum_age`, `scene_id`
+    `category_id`, `ends_at`, `minimum_age`, `scene_id`, `image_filename`
 )
 SELECT
     seed.title,
@@ -25,7 +25,14 @@ SELECT
     (SELECT MAX(`id`) FROM `categories` WHERE `name` = seed.category_name),
     TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL seed.day_offset DAY), seed.end_time),
     seed.minimum_age,
-    (SELECT MAX(`id`) FROM `stages` WHERE `name` = seed.stage_name)
+    (SELECT MAX(`id`) FROM `stages` WHERE `name` = seed.stage_name),
+    CASE seed.category_name
+        WHEN 'Musik' THEN 'fredagsjazz.png'
+        WHEN 'Kreative værksteder' THEN 'keramikvaerksted.png'
+        WHEN 'Teater' THEN 'elektronisk-aften.png'
+        WHEN 'Litteratur' THEN 'quiz-og-hygge.png'
+        ELSE 'fotowalk.png'
+    END
 FROM (
     SELECT 'Jazz ved fjorden' AS title,
            'En lokal jazztrio spiller egne numre og fortolker danske jazzklassikere. Dørene åbner en halv time før koncerten.' AS description,

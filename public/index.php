@@ -12,11 +12,10 @@ $categories = $database->query('SELECT name FROM categories ORDER BY name')->fet
 $program = $database->prepare(<<<SQL
     SELECT events.id, events.title, events.description, events.starts_at, events.ends_at,
            events.location, events.price, events.minimum_age, categories.name AS category,
-           stages.name AS stage, event_images.event_id AS image_event_id
+           stages.name AS stage, events.image_filename
     FROM events
     JOIN categories ON categories.id = events.category_id
     LEFT JOIN stages ON stages.id = events.scene_id
-    LEFT JOIN event_images ON event_images.event_id = events.id
     WHERE events.ends_at > :now
        OR (events.ends_at IS NULL AND events.starts_at >= :today)
     ORDER BY events.starts_at, events.id
@@ -46,6 +45,15 @@ function eventPrice(?string $price): string
         (float) $price === 0.0 => 'Gratis',
         default => number_format((float) $price, str_ends_with($price, '.00') ? 0 : 2, ',', '.') . ' kr.',
     };
+}
+
+function eventImageUrl(?string $filename): ?string
+{
+    if ($filename === null || !preg_match('/\A[^\/\\\\\x00]+\.(?:png|jpe?g|webp|gif|avif)\z/i', $filename)) {
+        return null;
+    }
+
+    return is_file(__DIR__ . '/assets/' . $filename) ? 'assets/' . rawurlencode($filename) : null;
 }
 
 ?>
@@ -107,10 +115,11 @@ function eventPrice(?string $price): string
             <?php else: ?>
                 <div class="program-grid">
                     <?php foreach ($events as $event): ?>
+                        <?php $imageUrl = eventImageUrl($event['image_filename']); ?>
                         <article class="event-card">
                             <div class="event-photo">
-                                <?php if ($event['image_event_id'] !== null): ?>
-                                    <img class="event-image" src="event-image.php?id=<?= (int) $event['image_event_id'] ?>" alt="">
+                                <?php if ($imageUrl !== null): ?>
+                                    <img class="event-image" src="<?= escape($imageUrl) ?>" alt="">
                                 <?php endif; ?>
                                 <span class="event-category"><?= escape($event['category']) ?></span>
                             </div>
@@ -159,10 +168,11 @@ function eventPrice(?string $price): string
     </div>
 
     <?php foreach ($events as $event): ?>
+        <?php $imageUrl = eventImageUrl($event['image_filename']); ?>
         <dialog id="event-<?= (int) $event['id'] ?>" class="event-dialog" aria-labelledby="event-<?= (int) $event['id'] ?>-titel">
             <div class="event-photo">
-                <?php if ($event['image_event_id'] !== null): ?>
-                    <img class="event-image" src="event-image.php?id=<?= (int) $event['image_event_id'] ?>" alt="">
+                <?php if ($imageUrl !== null): ?>
+                    <img class="event-image" src="<?= escape($imageUrl) ?>" alt="">
                 <?php endif; ?>
                 <span class="event-category"><?= escape($event['category']) ?></span>
                 <button type="button" class="dialog-close" commandfor="event-<?= (int) $event['id'] ?>" command="close" aria-label="Luk detaljevisning" autofocus>

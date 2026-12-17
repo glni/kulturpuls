@@ -45,12 +45,12 @@ Festivalprogrammet viser kommende og igangværende arrangementer fra MySQL med d
 ## Implementeringsbeslutninger
 
 - Den eksisterende PHP-side henter arrangementer og kategorier fra MySQL via den lokale Compose-opsætning. Kategorien er obligatorisk på et arrangement, mens scene og andre valgfrie oplysninger kan mangle.
-- Udvid databaseskemaet, så selve billedfilen og dens filtype gemmes i MySQL og knyttes til arrangementet. Hvert arrangement i festivalprogrammet skal have et billede. Tilføj billeder til de eksisterende arrangementer, så deres kort fortsat kan vises.
+- Gem billedfilen i public/assets og gem billedets filnavn på arrangementet i MySQL. Hvert arrangement i festivalprogrammet skal have et billede. Tilføj billeder til de eksisterende arrangementer, så deres kort fortsat kan vises.
 - Programmet medtager kommende og igangværende arrangementer og sorterer efter starttid stigende. Et arrangement med en sluttid udgår ved den angivne sluttid. Et arrangement uden sluttid udgår ved begyndelsen af dagen efter sin startdato. Brug festivalens lokale dato og tid konsekvent ved sammenligning og visning.
 - Kategorivalgene afspejler alle rækker i kategoritabellen, også under en søgning og ved nul træffere. “Alle” fjerner kategoriafgrænsningen og bevarer søgeteksten.
 - Søgning og kategorivalg fungerer gennem en almindelig GET-formular uden JavaScript. Søgning med Enter eller Søg bevarer kategorivalget. Åbning af en URL med kriterier genskaber feltets værdi, kategorivalget og de tilsvarende resultater.
 - Søgningen matcher indtastningen som en sammenhængende tekststreng i mindst ét af felterne titel, beskrivelse eller sted. Match kan ligge midt i et ord og er uafhængigt af store og små bogstaver. En tom søgning giver ingen tekstafgrænsning. Kategori og tekst skal begge matche, hvis begge kriterier er aktive.
-- Bevar arrangementskortene og den tilhørende detaljedialog. Vis arrangementets billede fra MySQL begge steder med den gemte filtype. Vis start, sted og pris på kortet og i dialogen. Vis beskrivelse i dialogen, når den findes, og tilføj scene, aldersgrænse og sluttid, når de er angivet. Vis 0 kr. som “Gratis” og en manglende pris som “Pris ikke oplyst”.
+- Bevar arrangementskortene og den tilhørende detaljedialog. Vis arrangementets billedfil fra public/assets begge steder ved hjælp af det gemte filnavn. Vis start, sted og pris på kortet og i dialogen. Vis beskrivelse i dialogen, når den findes, og tilføj scene, aldersgrænse og sluttid, når de er angivet. Vis 0 kr. som “Gratis” og en manglende pris som “Pris ikke oplyst”.
 - Vis “Ingen arrangementer matcher din søgning eller kategori”, når der er aktuelle arrangementer, men valgene giver nul træffere. Vis et link, der rydder begge kriterier. Vis “Der er ingen kommende eller igangværende arrangementer lige nu”, når selve programmet er tomt.
 
 ## Testbeslutninger
@@ -59,7 +59,7 @@ Festivalprogrammet viser kommende og igangværende arrangementer fra MySQL med d
 - Brug kendte rækker for et kommende, et afsluttet og et igangværende arrangement, et arrangement tæt på sin sluttid efter midnat samt et arrangement uden sluttid i dag og i går. Kontrollér optagelse, udeladelse og rækkefølge.
 - Kontrollér træffere i hvert søgefelt, dele af ord, forskellig brug af store og små bogstaver og en frase. Afprøv en kombination af tekst og kategori, skift mellem kategorier og “Alle”, og genåbn den resulterende URL.
 - Kontrollér to tomme tilstande uafhængigt. Bekræft, at gæsten fra nul træffere kan rydde sine valg, og at kategorier uden aktuelle arrangementer stadig står på listen.
-- Brug mindst to arrangementer med forskellige billedfiler gemt i MySQL sammen med deres filtyper. Kontrollér i browseren, at hvert kort viser det rigtige billede, og at den tilhørende detaljedialog viser det samme billede efter søgning eller filtrering.
+- Brug mindst to arrangementer med forskellige billedfiler i public/assets og de tilsvarende filnavne i MySQL. Kontrollér i browseren, at hvert kort viser det rigtige billede, og at den tilhørende detaljedialog viser det samme billede efter søgning eller filtrering.
 - Åbn en detaljedialog fra et filtreret kort. Kontrollér tilhørende titel og oplysninger, scene hvor relevant, felter der kan mangle og forskellen på gratis og ukendt pris.
 - Repoets SQL-testdata giver mønstre for fortidige og kommende arrangementer, kategorier og gratis adgang. Datoerne beregnes ved import, så kontrollér datagrundlaget før testen. Repoet har ingen eksisterende automatiseret testpakke at bygge videre på.
 

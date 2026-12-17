@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS `events` (
 	`ends_at` DATETIME,
 	`minimum_age` INTEGER,
 	`scene_id` INTEGER UNSIGNED,
+	`image_filename` VARCHAR(255),
 	PRIMARY KEY(`id`)
 );
 
@@ -54,10 +55,3 @@ ON UPDATE NO ACTION ON DELETE NO ACTION;
 ALTER TABLE `saved_events`
 ADD FOREIGN KEY(`event_id`) REFERENCES `events`(`id`)
 ON UPDATE NO ACTION ON DELETE NO ACTION;
-
-CREATE TABLE IF NOT EXISTS `event_images` (
-    `event_id` INTEGER UNSIGNED NOT NULL PRIMARY KEY,
-    `image_data` MEDIUMBLOB NOT NULL,
-    `media_type` VARCHAR(32) NOT NULL,
-    FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-);
