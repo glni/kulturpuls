@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="69" height="36.8" viewBox="0 0 69 36.8" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Puls" clip-path="url(#clip0_0_306)">
+<path id="wave" d="M6.9 10.925C19.9333 -0.191667 30.8583 -2.10833 39.675 5.175C46.575 11.3083 56.1583 9.775 68.425 0.575L66.125 9.775C54.2417 18.5917 44.6583 19.9333 37.375 13.8C29.7083 6.9 18.7833 9.00833 4.6 20.125L6.9 10.925Z" fill="#9700DC"/>
+<path id="Vector" d="M2.875 27.025C15.9083 15.9083 26.8333 13.9917 35.65 21.275C42.55 27.4083 52.1333 25.875 64.4 16.675L62.1 25.875C50.2167 34.6917 40.6333 36.0333 33.35 29.9C25.6833 23 14.7583 25.1083 0.575 36.225L2.875 27.025Z" fill="#9700DC"/>
+</g>
+<defs>
+<clipPath id="clip0_0_306">
+<rect width="69" height="36.8" fill="white"/>
+</clipPath>
+</defs>
+</svg>
