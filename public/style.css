@@ -98,7 +98,7 @@ picture {
     background: var(--paper);
 }
 
-.categories button {
+.categories button, .program-search button {
     cursor: pointer;
     gap: 6px;
     min-height: 40px;
@@ -118,7 +118,15 @@ picture {
 .program-search {
     gap: 10px;
     height: 44px;
-    padding-inline: 17px;
+    padding-inline: 17px 3px;
+}
+
+.program-search button {
+    min-height: 36px;
+    border: 0;
+    border-radius: 55px;
+    background: var(--accent);
+    color: white;
 }
 
 .program-search input {

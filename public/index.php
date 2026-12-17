@@ -13,10 +13,17 @@ $requestedCategoryId = $_GET['category'] ?? '';
 $selectedCategoryId = is_string($requestedCategoryId) && isset($categories[$requestedCategoryId])
     ? $requestedCategoryId
     : '';
+$requestedSearch = $_GET['q'] ?? '';
+$search = is_string($requestedSearch) ? trim($requestedSearch) : '';
 $program = $database->prepare(<<<SQL
     SELECT events.id, events.category_id, events.title, events.description, events.starts_at, events.ends_at,
            events.location, events.price, events.minimum_age, categories.name AS category,
-           stages.name AS stage, events.image_filename
+           stages.name AS stage, events.image_filename,
+           (
+               LOCATE(:title_search COLLATE utf8mb4_0900_as_ci, events.title) > 0
+               OR LOCATE(:description_search COLLATE utf8mb4_0900_as_ci, events.description) > 0
+               OR LOCATE(:location_search COLLATE utf8mb4_0900_as_ci, events.location) > 0
+           ) AS matches_search
     FROM events
     JOIN categories ON categories.id = events.category_id
     LEFT JOIN stages ON stages.id = events.scene_id
@@ -27,6 +34,9 @@ $program = $database->prepare(<<<SQL
 $program->execute([
     'now' => $now->format('Y-m-d H:i:s'),
     'today' => $now->format('Y-m-d 00:00:00'),
+    'title_search' => $search,
+    'description_search' => $search,
+    'location_search' => $search,
 ]);
 $events = $program->fetchAll(PDO::FETCH_ASSOC);
 $hasCurrentEvents = $events !== [];
@@ -34,6 +44,12 @@ if ($selectedCategoryId !== '') {
     $events = array_filter(
         $events,
         static fn (array $event): bool => (string) $event['category_id'] === $selectedCategoryId,
+    );
+}
+if ($search !== '') {
+    $events = array_filter(
+        $events,
+        static fn (array $event): bool => (bool) $event['matches_search'],
     );
 }
 
@@ -91,6 +107,12 @@ function eventImageUrl(?string $filename): ?string
 
         <main>
             <form class="program-controls" method="get">
+                <div class="program-search">
+                    <img src="assets/soeg.svg" alt="" width="19" height="19">
+                    <input type="search" name="q" value="<?= escape($search) ?>"
+                           aria-label="Søg i programmet" placeholder="Søg i programmet">
+                    <button type="submit" name="category" value="<?= escape($selectedCategoryId) ?>">Søg</button>
+                </div>
                 <div class="categories" role="group" aria-label="Kategorier">
                     <button type="submit" name="category" value="" aria-pressed="<?= $selectedCategoryId === '' ? 'true' : 'false' ?>">
                         <picture>
@@ -116,17 +138,13 @@ function eventImageUrl(?string $filename): ?string
                     </button>
                     <?php endforeach; ?>
                 </div>
-                <label class="program-search">
-                    <img src="assets/soeg.svg" alt="" width="19" height="19">
-                    <input type="search" aria-label="Søg i programmet" placeholder="Søg i programmet" disabled>
-                </label>
             </form>
 
             <?php if (!$hasCurrentEvents): ?>
                 <p>Der er ingen kommende eller igangværende arrangementer lige nu</p>
             <?php elseif ($events === []): ?>
                 <p>Ingen arrangementer matcher din søgning eller kategori</p>
-                <p><a href="?">Ryd valget</a></p>
+                <p><a href="?">Ryd søgning og kategori</a></p>
             <?php else: ?>
                 <div class="program-grid">
                     <?php foreach ($events as $event): ?>
