@@ -8,9 +8,13 @@ const FESTIVAL_TIMEZONE = 'Europe/Copenhagen';
 
 $now = new DateTimeImmutable('now', new DateTimeZone(FESTIVAL_TIMEZONE));
 $database = connectToDatabase();
-$categories = $database->query('SELECT name FROM categories ORDER BY name')->fetchAll(PDO::FETCH_COLUMN);
+$categories = $database->query('SELECT id, name FROM categories ORDER BY name')->fetchAll(PDO::FETCH_KEY_PAIR);
+$requestedCategory = $_GET['category'] ?? '';
+$selectedCategory = is_string($requestedCategory) && isset($categories[$requestedCategory])
+    ? $requestedCategory
+    : '';
 $program = $database->prepare(<<<SQL
-    SELECT events.id, events.title, events.description, events.starts_at, events.ends_at,
+    SELECT events.id, events.category_id, events.title, events.description, events.starts_at, events.ends_at,
            events.location, events.price, events.minimum_age, categories.name AS category,
            stages.name AS stage, events.image_filename
     FROM events
@@ -25,6 +29,13 @@ $program->execute([
     'today' => $now->format('Y-m-d 00:00:00'),
 ]);
 $events = $program->fetchAll(PDO::FETCH_ASSOC);
+$hasCurrentEvents = $events !== [];
+if ($selectedCategory !== '') {
+    $events = array_filter(
+        $events,
+        static fn (array $event): bool => (string) $event['category_id'] === $selectedCategory,
+    );
+}
 
 function escape(string $value): string
 {
@@ -79,9 +90,9 @@ function eventImageUrl(?string $filename): ?string
         </header>
 
         <main>
-            <div class="program-controls">
+            <form class="program-controls" method="get">
                 <div class="categories" role="group" aria-label="Kategorier">
-                    <button type="button" aria-pressed="true" disabled>
+                    <button type="submit" name="category" value="" aria-pressed="<?= $selectedCategory === '' ? 'true' : 'false' ?>">
                         <picture>
                             <source media="(min-width: 68rem)" srcset="assets/alle-desktop.svg" width="18" height="18">
                             <img src="assets/alle.svg" alt="" width="16" height="16">
@@ -90,10 +101,11 @@ function eventImageUrl(?string $filename): ?string
                     </button>
                     <?php
                     $categoryIcons = ['Musik' => 'musik', 'Kreative værksteder' => 'workshop'];
-                    foreach ($categories as $category):
+                    foreach ($categories as $categoryId => $category):
                         $icon = $categoryIcons[$category] ?? null;
                     ?>
-                    <button type="button" disabled>
+                    <button type="submit" name="category" value="<?= escape((string) $categoryId) ?>"
+                            aria-pressed="<?= $selectedCategory === (string) $categoryId ? 'true' : 'false' ?>">
                         <?php if ($icon !== null): ?>
                             <picture>
                                 <source media="(min-width: 68rem)" srcset="assets/<?= $icon ?>-desktop.svg" width="18" height="18">
@@ -108,10 +120,13 @@ function eventImageUrl(?string $filename): ?string
                     <img src="assets/soeg.svg" alt="" width="19" height="19">
                     <input type="search" aria-label="Søg i programmet" placeholder="Søg i programmet" disabled>
                 </label>
-            </div>
+            </form>
 
-            <?php if ($events === []): ?>
+            <?php if (!$hasCurrentEvents): ?>
                 <p>Der er ingen kommende eller igangværende arrangementer lige nu</p>
+            <?php elseif ($events === []): ?>
+                <p>Ingen arrangementer matcher din søgning eller kategori</p>
+                <p><a href="?">Ryd valget</a></p>
             <?php else: ?>
                 <div class="program-grid">
                     <?php foreach ($events as $event): ?>

@@ -99,6 +99,7 @@ picture {
 }
 
 .categories button {
+    cursor: pointer;
     gap: 6px;
     min-height: 40px;
     padding-inline: 12px;
