@@ -22,6 +22,7 @@ services:
     volumes:
       - mysql_data:/var/lib/mysql
       - ./database:/docker-entrypoint-initdb.d:ro
+      - ./public/assets:/festival-assets:ro
 
   phpmyadmin:
     image: phpmyadmin:5.2.3

@@ -1,3 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/database.php';
+
+$now = new DateTimeImmutable('now', new DateTimeZone('Europe/Copenhagen'));
+$database = connectToDatabase();
+$categories = $database->query('SELECT name FROM categories ORDER BY name')->fetchAll(PDO::FETCH_COLUMN);
+$program = $database->prepare(<<<SQL
+    SELECT events.id, events.title, events.description, events.starts_at, events.ends_at,
+           events.location, events.price, events.minimum_age, categories.name AS category,
+           stages.name AS stage
+    FROM events
+    JOIN categories ON categories.id = events.category_id
+    LEFT JOIN stages ON stages.id = events.scene_id
+    WHERE events.ends_at > :now
+       OR (events.ends_at IS NULL AND events.starts_at >= :today)
+    ORDER BY events.starts_at, events.id
+    SQL);
+$program->execute([
+    'now' => $now->format('Y-m-d H:i:s'),
+    'today' => $now->format('Y-m-d 00:00:00'),
+]);
+$events = $program->fetchAll(PDO::FETCH_ASSOC);
+
+function escape(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function eventTime(string $value): string
+{
+    $date = new DateTimeImmutable($value, new DateTimeZone('Europe/Copenhagen'));
+    return '<time datetime="' . $date->format('Y-m-d\TH:i') . '">'
+        . $date->format('j.n.Y') . ' kl. ' . $date->format('H.i') . '</time>';
+}
+
+function eventPrice(?string $price): string
+{
+    return match (true) {
+        $price === null => 'Pris ikke oplyst',
+        (float) $price === 0.0 => 'Gratis',
+        default => number_format((float) $price, str_ends_with($price, '.00') ? 0 : 2, ',', '.') . ' kr.',
+    };
+}
+
+?>
 <!doctype html>
 <html lang="da">
 <head>
@@ -29,34 +77,21 @@
                         </picture>
                         Alle
                     </button>
+                    <?php
+                    $categoryIcons = ['Musik' => 'musik', 'Kreative værksteder' => 'workshop'];
+                    foreach ($categories as $category):
+                        $icon = $categoryIcons[$category] ?? null;
+                    ?>
                     <button type="button" disabled>
-                        <picture>
-                            <source media="(min-width: 68rem)" srcset="assets/musik-desktop.svg" width="18" height="18">
-                            <img src="assets/musik.svg" alt="" width="16" height="16">
-                        </picture>
-                        Musik
+                        <?php if ($icon !== null): ?>
+                            <picture>
+                                <source media="(min-width: 68rem)" srcset="assets/<?= $icon ?>-desktop.svg" width="18" height="18">
+                                <img src="assets/<?= $icon ?>.svg" alt="" width="16" height="16">
+                            </picture>
+                        <?php endif; ?>
+                        <?= escape($category) ?>
                     </button>
-                    <button type="button" disabled>
-                        <picture>
-                            <source media="(min-width: 68rem)" srcset="assets/workshop-desktop.svg" width="18" height="18">
-                            <img src="assets/workshop.svg" alt="" width="16" height="16">
-                        </picture>
-                        Workshop
-                    </button>
-                    <button type="button" disabled>
-                        <picture>
-                            <source media="(min-width: 68rem)" srcset="assets/faellesskab-desktop.svg" width="18" height="18">
-                            <img src="assets/faellesskab.svg" alt="" width="16" height="16">
-                        </picture>
-                        Fællesskab
-                    </button>
-                    <button type="button" disabled>
-                        <picture>
-                            <source media="(min-width: 68rem)" srcset="assets/mad-desktop.svg" width="18" height="18">
-                            <img src="assets/mad.svg" alt="" width="16" height="16">
-                        </picture>
-                        Mad
-                    </button>
+                    <?php endforeach; ?>
                 </div>
                 <label class="program-search">
                     <img src="assets/soeg.svg" alt="" width="19" height="19">
@@ -64,428 +99,99 @@
                 </label>
             </div>
 
-            <div class="program-grid">
-                <article class="event-card">
-                    <div class="event-photo">
-                        <img class="event-image" src="assets/fredagsjazz.png" alt="">
-                        <span class="event-category">Musik</span>
-                    </div>
-                    <div class="card-intro">
-                        <h2 class="card-title">
-                            <button type="button" commandfor="fredagsjazz" command="show-modal" aria-haspopup="dialog">
-                                Fredagsjazz
-                                <picture class="card-arrow">
-                                    <source media="(min-width: 68rem)" srcset="assets/pil-desktop.svg" width="31" height="31">
-                                    <img src="assets/pil.svg" alt="" width="26" height="26">
-                                </picture>
-                            </button>
-                        </h2>
-                        <p>Livejazz med en lokal trio.</p>
-                    </div>
-                    <ul class="event-meta" role="list" aria-label="Tid, sted og pris">
-                        <li>
-                            <picture>
-                                <source media="(min-width: 68rem)" srcset="assets/kalender-desktop.svg" width="18" height="18">
-                                <img src="assets/kalender.svg" alt="" width="16" height="16">
-                            </picture>
-                            <span><time datetime="11-13">13. nov.</time> kl. <time datetime="20:00">20.00</time></span>
-                        </li>
-                        <li>
-                            <picture>
-                                <source media="(min-width: 68rem)" srcset="assets/sted-desktop.svg" width="18" height="18">
-                                <img src="assets/sted.svg" alt="" width="16" height="16">
-                            </picture>
-                            <span>Hovedscenen</span>
-                        </li>
-                        <li>
-                            <picture>
-                                <source media="(min-width: 68rem)" srcset="assets/pris-desktop.svg" width="18" height="18">
-                                <img src="assets/pris.svg" alt="" width="16" height="16">
-                            </picture>
-                            <strong>125 kr.</strong>
-                        </li>
-                    </ul>
-                </article>
-
-                <article class="event-card">
-                    <div class="event-photo">
-                        <img class="event-image" src="assets/keramikvaerksted.png" alt="">
-                        <span class="event-category">Workshop</span>
-                    </div>
-                    <div class="card-intro">
-                        <h2 class="card-title">
-                            <button type="button" commandfor="keramikvaerksted" command="show-modal" aria-haspopup="dialog">
-                                Keramikværksted
-                                <picture class="card-arrow">
-                                    <source media="(min-width: 68rem)" srcset="assets/pil-desktop.svg" width="31" height="31">
-                                    <img src="assets/pil.svg" alt="" width="26" height="26">
-                                </picture>
-                            </button>
-                        </h2>
-                        <p>Form din egen skål i ler.</p>
-                    </div>
-                    <ul class="event-meta" role="list" aria-label="Tid, sted og pris">
-                        <li>
-                            <picture>
-                                <source media="(min-width: 68rem)" srcset="assets/kalender-desktop.svg" width="18" height="18">
-                                <img src="assets/kalender.svg" alt="" width="16" height="16">
-                            </picture>
-                            <span><time datetime="11-14">14. nov.</time> kl. <time datetime="13:00">13.00</time></span>
-                        </li>
-                        <li>
-                            <picture>
-                                <source media="(min-width: 68rem)" srcset="assets/sted-desktop.svg" width="18" height="18">
-                                <img src="assets/sted.svg" alt="" width="16" height="16">
-                            </picture>
-                            <span>Værkstedet</span>
-                        </li>
-                        <li>
-                            <picture>
-                                <source media="(min-width: 68rem)" srcset="assets/pris-desktop.svg" width="18" height="18">
-                                <img src="assets/pris.svg" alt="" width="16" height="16">
-                            </picture>
-                            <strong>75 kr.</strong>
-                        </li>
-                    </ul>
-                </article>
-
-                <article class="event-card">
-                    <div class="event-photo">
-                        <img class="event-image" src="assets/quiz-og-hygge.png" alt="">
-                        <span class="event-category">Fællesskab</span>
-                    </div>
-                    <div class="card-intro">
-                        <h2 class="card-title">
-                            <button type="button" commandfor="quiz-og-hygge" command="show-modal" aria-haspopup="dialog">
-                                Quiz &amp; hygge
-                                <picture class="card-arrow">
-                                    <source media="(min-width: 68rem)" srcset="assets/pil-desktop.svg" width="31" height="31">
-                                    <img src="assets/pil.svg" alt="" width="26" height="26">
-                                </picture>
-                            </button>
-                        </h2>
-                        <p>Quiz med spørgsmål om kultur.</p>
-                    </div>
-                    <ul class="event-meta" role="list" aria-label="Tid, sted og pris">
-                        <li>
-                            <picture>
-                                <source media="(min-width: 68rem)" srcset="assets/kalender-desktop.svg" width="18" height="18">
-                                <img src="assets/kalender.svg" alt="" width="16" height="16">
-                            </picture>
-                            <span><time datetime="11-14">14. nov.</time> kl. <time datetime="19:00">19.00</time></span>
-                        </li>
-                        <li>
-                            <picture>
-                                <source media="(min-width: 68rem)" srcset="assets/sted-desktop.svg" width="18" height="18">
-                                <img src="assets/sted.svg" alt="" width="16" height="16">
-                            </picture>
-                            <span>Caféen</span>
-                        </li>
-                        <li>
-                            <picture>
-                                <source media="(min-width: 68rem)" srcset="assets/pris-desktop.svg" width="18" height="18">
-                                <img src="assets/pris.svg" alt="" width="16" height="16">
-                            </picture>
-                            <strong>Gratis</strong>
-                        </li>
-                    </ul>
-                </article>
-
-                <article class="event-card">
-                    <div class="event-photo">
-                        <img class="event-image" src="assets/street-food-market.png" alt="">
-                        <span class="event-category">Mad</span>
-                    </div>
-                    <div class="card-intro">
-                        <h2 class="card-title">
-                            <button type="button" commandfor="street-food-market" command="show-modal" aria-haspopup="dialog">
-                                Street Food Market
-                                <picture class="card-arrow">
-                                    <source media="(min-width: 68rem)" srcset="assets/pil-desktop.svg" width="31" height="31">
-                                    <img src="assets/pil.svg" alt="" width="26" height="26">
-                                </picture>
-                            </button>
-                        </h2>
-                        <p>Smag mad fra lokale køkkener.</p>
-                    </div>
-                    <ul class="event-meta" role="list" aria-label="Tid, sted og pris">
-                        <li>
-                            <picture>
-                                <source media="(min-width: 68rem)" srcset="assets/kalender-desktop.svg" width="18" height="18">
-                                <img src="assets/kalender.svg" alt="" width="16" height="16">
-                            </picture>
-                            <span><time datetime="11-15">15. nov.</time> kl. <time datetime="12:00">12.00</time></span>
-                        </li>
-                        <li>
-                            <picture>
-                                <source media="(min-width: 68rem)" srcset="assets/sted-desktop.svg" width="18" height="18">
-                                <img src="assets/sted.svg" alt="" width="16" height="16">
-                            </picture>
-                            <span>Gården</span>
-                        </li>
-                        <li>
-                            <picture>
-                                <source media="(min-width: 68rem)" srcset="assets/pris-desktop.svg" width="18" height="18">
-                                <img src="assets/pris.svg" alt="" width="16" height="16">
-                            </picture>
-                            <strong>Gratis</strong>
-                        </li>
-                    </ul>
-                </article>
-
-                <article class="event-card">
-                    <div class="event-photo">
-                        <img class="event-image" src="assets/elektronisk-aften.png" alt="">
-                        <span class="event-category">Musik</span>
-                    </div>
-                    <div class="card-intro">
-                        <h2 class="card-title">
-                            <button type="button" commandfor="elektronisk-aften" command="show-modal" aria-haspopup="dialog">
-                                Elektronisk aften
-                                <picture class="card-arrow">
-                                    <source media="(min-width: 68rem)" srcset="assets/pil-desktop.svg" width="31" height="31">
-                                    <img src="assets/pil.svg" alt="" width="26" height="26">
-                                </picture>
-                            </button>
-                        </h2>
-                        <p>Elektronisk musik med lokale DJs.</p>
-                    </div>
-                    <ul class="event-meta" role="list" aria-label="Tid, sted og pris">
-                        <li>
-                            <picture>
-                                <source media="(min-width: 68rem)" srcset="assets/kalender-desktop.svg" width="18" height="18">
-                                <img src="assets/kalender.svg" alt="" width="16" height="16">
-                            </picture>
-                            <span><time datetime="11-20">20. nov.</time> kl. <time datetime="21:00">21.00</time></span>
-                        </li>
-                        <li>
-                            <picture>
-                                <source media="(min-width: 68rem)" srcset="assets/sted-desktop.svg" width="18" height="18">
-                                <img src="assets/sted.svg" alt="" width="16" height="16">
-                            </picture>
-                            <span>Hovedscenen</span>
-                        </li>
-                        <li>
-                            <picture>
-                                <source media="(min-width: 68rem)" srcset="assets/pris-desktop.svg" width="18" height="18">
-                                <img src="assets/pris.svg" alt="" width="16" height="16">
-                            </picture>
-                            <strong>150 kr.</strong>
-                        </li>
-                    </ul>
-                </article>
-
-                <article class="event-card">
-                    <div class="event-photo">
-                        <img class="event-image" src="assets/fotowalk.png" alt="">
-                        <span class="event-category">Workshop</span>
-                    </div>
-                    <div class="card-intro">
-                        <h2 class="card-title">
-                            <button type="button" commandfor="fotowalk" command="show-modal" aria-haspopup="dialog">
-                                Fotowalk
-                                <picture class="card-arrow">
-                                    <source media="(min-width: 68rem)" srcset="assets/pil-desktop.svg" width="31" height="31">
-                                    <img src="assets/pil.svg" alt="" width="26" height="26">
-                                </picture>
-                            </button>
-                        </h2>
-                        <p>Gå på jagt efter motiver i byen.</p>
-                    </div>
-                    <ul class="event-meta" role="list" aria-label="Tid, sted og pris">
-                        <li>
-                            <picture>
-                                <source media="(min-width: 68rem)" srcset="assets/kalender-desktop.svg" width="18" height="18">
-                                <img src="assets/kalender.svg" alt="" width="16" height="16">
-                            </picture>
-                            <span><time datetime="11-21">21. nov.</time> kl. <time datetime="10:00">10.00</time></span>
-                        </li>
-                        <li>
-                            <picture>
-                                <source media="(min-width: 68rem)" srcset="assets/sted-desktop.svg" width="18" height="18">
-                                <img src="assets/sted.svg" alt="" width="16" height="16">
-                            </picture>
-                            <span>Mødestedet</span>
-                        </li>
-                        <li>
-                            <picture>
-                                <source media="(min-width: 68rem)" srcset="assets/pris-desktop.svg" width="18" height="18">
-                                <img src="assets/pris.svg" alt="" width="16" height="16">
-                            </picture>
-                            <strong>50 kr.</strong>
-                        </li>
-                    </ul>
-                </article>
-            </div>
+            <?php if ($events === []): ?>
+                <p>Der er ingen kommende eller igangværende arrangementer lige nu</p>
+            <?php else: ?>
+                <div class="program-grid">
+                    <?php foreach ($events as $event): ?>
+                        <article class="event-card">
+                            <div class="event-photo">
+                                <img class="event-image" src="event-image.php?id=<?= (int) $event['id'] ?>" alt="">
+                                <span class="event-category"><?= escape($event['category']) ?></span>
+                            </div>
+                            <div class="card-intro">
+                                <h2 class="card-title">
+                                    <button type="button" commandfor="event-<?= (int) $event['id'] ?>" command="show-modal" aria-haspopup="dialog">
+                                        <?= escape($event['title']) ?>
+                                        <picture class="card-arrow">
+                                            <source media="(min-width: 68rem)" srcset="assets/pil-desktop.svg" width="31" height="31">
+                                            <img src="assets/pil.svg" alt="" width="26" height="26">
+                                        </picture>
+                                    </button>
+                                </h2>
+                                <?php if ($event['description'] !== null && $event['description'] !== ''): ?>
+                                    <p><?= escape($event['description']) ?></p>
+                                <?php endif; ?>
+                            </div>
+                            <ul class="event-meta" role="list" aria-label="Tid, sted og pris">
+                                <li>
+                                    <picture>
+                                        <source media="(min-width: 68rem)" srcset="assets/kalender-desktop.svg" width="18" height="18">
+                                        <img src="assets/kalender.svg" alt="" width="16" height="16">
+                                    </picture>
+                                    <span><?= eventTime($event['starts_at']) ?></span>
+                                </li>
+                                <li>
+                                    <picture>
+                                        <source media="(min-width: 68rem)" srcset="assets/sted-desktop.svg" width="18" height="18">
+                                        <img src="assets/sted.svg" alt="" width="16" height="16">
+                                    </picture>
+                                    <span><?= escape($event['location']) ?></span>
+                                </li>
+                                <li>
+                                    <picture>
+                                        <source media="(min-width: 68rem)" srcset="assets/pris-desktop.svg" width="18" height="18">
+                                        <img src="assets/pris.svg" alt="" width="16" height="16">
+                                    </picture>
+                                    <strong><?= eventPrice($event['price']) ?></strong>
+                                </li>
+                            </ul>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         </main>
     </div>
 
-    <dialog id="fredagsjazz" class="event-dialog" aria-labelledby="fredagsjazz-titel">
-        <div class="event-photo">
-            <img class="event-image" src="assets/fredagsjazz.png" alt="">
-            <span class="event-category">Musik</span>
-            <button type="button" class="dialog-close" commandfor="fredagsjazz" command="close" aria-label="Luk detaljevisning" autofocus>
-                <img src="assets/luk.svg" alt="" width="24" height="24">
-            </button>
-        </div>
-        <div class="dialog-content">
-            <h2 id="fredagsjazz-titel">Fredagsjazz</h2>
-            <ul class="event-meta" role="list" aria-label="Tid, sted og pris">
-                <li>
-                    <img src="assets/kalender-detalje.svg" alt="" width="20" height="20">
-                    <span><time datetime="11-13">Fredag 13. november</time> kl. <time datetime="20:00">20.00</time></span>
-                </li>
-                <li>
-                    <img src="assets/sted-detalje.svg" alt="" width="20" height="20">
-                    <span>Hovedscenen</span>
-                </li>
-                <li>
-                    <img src="assets/pris-detalje.svg" alt="" width="20" height="20">
-                    <strong>125 kr.</strong>
-                </li>
-            </ul>
-            <p class="event-description">En lokal trio åbner festivalen med saxofon, kontrabas og trommer. Musikken spænder fra stille ballader til swing, og undervejs giver musikerne plads til hinandens soloer.</p>
-        </div>
-    </dialog>
-
-    <dialog id="keramikvaerksted" class="event-dialog" aria-labelledby="keramikvaerksted-titel">
-        <div class="event-photo">
-            <img class="event-image" src="assets/keramikvaerksted.png" alt="">
-            <span class="event-category">Workshop</span>
-            <button type="button" class="dialog-close" commandfor="keramikvaerksted" command="close" aria-label="Luk detaljevisning" autofocus>
-                <img src="assets/luk.svg" alt="" width="24" height="24">
-            </button>
-        </div>
-        <div class="dialog-content">
-            <h2 id="keramikvaerksted-titel">Keramikværksted</h2>
-            <ul class="event-meta" role="list" aria-label="Tid, sted og pris">
-                <li>
-                    <img src="assets/kalender-detalje.svg" alt="" width="20" height="20">
-                    <span><time datetime="11-14">Lørdag 14. november</time> kl. <time datetime="13:00">13.00</time></span>
-                </li>
-                <li>
-                    <img src="assets/sted-detalje.svg" alt="" width="20" height="20">
-                    <span>Værkstedet</span>
-                </li>
-                <li>
-                    <img src="assets/pris-detalje.svg" alt="" width="20" height="20">
-                    <strong>75 kr.</strong>
-                </li>
-            </ul>
-            <p class="event-description">Prøv kræfter med drejeskiven, og lær at forme en lille skål. En keramiker viser, hvordan du centrerer leret og trækker kanten op. Du kan være med, selvom du aldrig har arbejdet med ler før.</p>
-        </div>
-    </dialog>
-
-    <dialog id="quiz-og-hygge" class="event-dialog" aria-labelledby="quiz-og-hygge-titel">
-        <div class="event-photo">
-            <img class="event-image" src="assets/quiz-og-hygge.png" alt="">
-            <span class="event-category">Fællesskab</span>
-            <button type="button" class="dialog-close" commandfor="quiz-og-hygge" command="close" aria-label="Luk detaljevisning" autofocus>
-                <img src="assets/luk.svg" alt="" width="24" height="24">
-            </button>
-        </div>
-        <div class="dialog-content">
-            <h2 id="quiz-og-hygge-titel">Quiz &amp; hygge</h2>
-            <ul class="event-meta" role="list" aria-label="Tid, sted og pris">
-                <li>
-                    <img src="assets/kalender-detalje.svg" alt="" width="20" height="20">
-                    <span><time datetime="11-14">Lørdag 14. november</time> kl. <time datetime="19:00">19.00</time></span>
-                </li>
-                <li>
-                    <img src="assets/sted-detalje.svg" alt="" width="20" height="20">
-                    <span>Caféen</span>
-                </li>
-                <li>
-                    <img src="assets/pris-detalje.svg" alt="" width="20" height="20">
-                    <strong>Gratis</strong>
-                </li>
-            </ul>
-            <p class="event-description">Kan du genkende en film på en enkelt replik eller en sang på de første tre toner? Tag dit eget hold med, eller find et hold i caféen, inden quizzen går i gang.</p>
-        </div>
-    </dialog>
-
-    <dialog id="street-food-market" class="event-dialog" aria-labelledby="street-food-market-titel">
-        <div class="event-photo">
-            <img class="event-image" src="assets/street-food-market.png" alt="">
-            <span class="event-category">Mad</span>
-            <button type="button" class="dialog-close" commandfor="street-food-market" command="close" aria-label="Luk detaljevisning" autofocus>
-                <img src="assets/luk.svg" alt="" width="24" height="24">
-            </button>
-        </div>
-        <div class="dialog-content">
-            <h2 id="street-food-market-titel">Street Food Market</h2>
-            <ul class="event-meta" role="list" aria-label="Tid, sted og pris">
-                <li>
-                    <img src="assets/kalender-detalje.svg" alt="" width="20" height="20">
-                    <span><time datetime="11-15">Søndag 15. november</time> kl. <time datetime="12:00">12.00</time></span>
-                </li>
-                <li>
-                    <img src="assets/sted-detalje.svg" alt="" width="20" height="20">
-                    <span>Gården</span>
-                </li>
-                <li>
-                    <img src="assets/pris-detalje.svg" alt="" width="20" height="20">
-                    <strong>Gratis</strong>
-                </li>
-            </ul>
-            <p class="event-description">Gå på opdagelse mellem madboderne i gården, og mød folkene bag de lokale køkkener. Der er gratis adgang til markedet. Du betaler for mad og drikke i de enkelte boder.</p>
-        </div>
-    </dialog>
-
-    <dialog id="elektronisk-aften" class="event-dialog" aria-labelledby="elektronisk-aften-titel">
-        <div class="event-photo">
-            <img class="event-image" src="assets/elektronisk-aften.png" alt="">
-            <span class="event-category">Musik</span>
-            <button type="button" class="dialog-close" commandfor="elektronisk-aften" command="close" aria-label="Luk detaljevisning" autofocus>
-                <img src="assets/luk.svg" alt="" width="24" height="24">
-            </button>
-        </div>
-        <div class="dialog-content">
-            <h2 id="elektronisk-aften-titel">Elektronisk aften</h2>
-            <ul class="event-meta" role="list" aria-label="Tid, sted og pris">
-                <li>
-                    <img src="assets/kalender-detalje.svg" alt="" width="20" height="20">
-                    <span><time datetime="11-20">Fredag 20. november</time> kl. <time datetime="21:00">21.00</time></span>
-                </li>
-                <li>
-                    <img src="assets/sted-detalje.svg" alt="" width="20" height="20">
-                    <span>Hovedscenen</span>
-                </li>
-                <li>
-                    <img src="assets/pris-detalje.svg" alt="" width="20" height="20">
-                    <strong>150 kr.</strong>
-                </li>
-            </ul>
-            <p class="event-description">Lokale DJs indtager hovedscenen med hver sit bud på elektronisk musik. Aftenen begynder med rolige rytmer, og tempoet stiger, efterhånden som dansegulvet fyldes.</p>
-        </div>
-    </dialog>
-
-    <dialog id="fotowalk" class="event-dialog" aria-labelledby="fotowalk-titel">
-        <div class="event-photo">
-            <img class="event-image" src="assets/fotowalk.png" alt="">
-            <span class="event-category">Workshop</span>
-            <button type="button" class="dialog-close" commandfor="fotowalk" command="close" aria-label="Luk detaljevisning" autofocus>
-                <img src="assets/luk.svg" alt="" width="24" height="24">
-            </button>
-        </div>
-        <div class="dialog-content">
-            <h2 id="fotowalk-titel">Fotowalk</h2>
-            <ul class="event-meta" role="list" aria-label="Tid, sted og pris">
-                <li>
-                    <img src="assets/kalender-detalje.svg" alt="" width="20" height="20">
-                    <span><time datetime="11-21">Lørdag 21. november</time> kl. <time datetime="10:00">10.00</time></span>
-                </li>
-                <li>
-                    <img src="assets/sted-detalje.svg" alt="" width="20" height="20">
-                    <span>Mødestedet</span>
-                </li>
-                <li>
-                    <img src="assets/pris-detalje.svg" alt="" width="20" height="20">
-                    <strong>50 kr.</strong>
-                </li>
-            </ul>
-            <p class="event-description">Tag dit kamera eller din mobil med på en gåtur gennem byen. Undervejs stopper vi for at fotografere spejlinger, skygger og efterårsfarver. Vi slutter af med at dele et billede fra turen.</p>
-        </div>
-    </dialog>
+    <?php foreach ($events as $event): ?>
+        <dialog id="event-<?= (int) $event['id'] ?>" class="event-dialog" aria-labelledby="event-<?= (int) $event['id'] ?>-titel">
+            <div class="event-photo">
+                <img class="event-image" src="event-image.php?id=<?= (int) $event['id'] ?>" alt="">
+                <span class="event-category"><?= escape($event['category']) ?></span>
+                <button type="button" class="dialog-close" commandfor="event-<?= (int) $event['id'] ?>" command="close" aria-label="Luk detaljevisning" autofocus>
+                    <img src="assets/luk.svg" alt="" width="24" height="24">
+                </button>
+            </div>
+            <div class="dialog-content">
+                <h2 id="event-<?= (int) $event['id'] ?>-titel"><?= escape($event['title']) ?></h2>
+                <ul class="event-meta" role="list" aria-label="Tid, sted og pris">
+                    <li>
+                        <img src="assets/kalender-detalje.svg" alt="" width="20" height="20">
+                        <span><?= eventTime($event['starts_at']) ?></span>
+                    </li>
+                    <li>
+                        <img src="assets/sted-detalje.svg" alt="" width="20" height="20">
+                        <span><?= escape($event['location']) ?></span>
+                    </li>
+                    <li>
+                        <img src="assets/pris-detalje.svg" alt="" width="20" height="20">
+                        <strong><?= eventPrice($event['price']) ?></strong>
+                    </li>
+                    <?php if ($event['ends_at'] !== null): ?>
+                        <li><span>Slutter <?= eventTime($event['ends_at']) ?></span></li>
+                    <?php endif; ?>
+                    <?php if ($event['stage'] !== null): ?>
+                        <li><span>Scene <?= escape($event['stage']) ?></span></li>
+                    <?php endif; ?>
+                    <?php if ($event['minimum_age'] !== null): ?>
+                        <li><span>Aldersgrænse <?= (int) $event['minimum_age'] ?> år</span></li>
+                    <?php endif; ?>
+                </ul>
+                <?php if ($event['description'] !== null && $event['description'] !== ''): ?>
+                    <p class="event-description"><?= escape($event['description']) ?></p>
+                <?php endif; ?>
+            </div>
+        </dialog>
+    <?php endforeach; ?>
 </body>
 </html>
