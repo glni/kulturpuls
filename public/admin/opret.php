@@ -116,9 +116,10 @@ require __DIR__ . '/../../admin/layout-start.php';
         <div class="admin-event-field">
             <label for="image">Billede</label>
             <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" required
+                   data-max-bytes="<?= EVENT_UPLOAD_MAX_BYTES ?>"
                    aria-describedby="image-help<?= isset($errors['image']) ? ' image-error' : '' ?>"
                    <?= isset($errors['image']) ? 'aria-invalid="true"' : '' ?>>
-            <p id="image-help">JPEG, PNG eller WebP. Højst 5 MB og 25 megapixel pr. fil.
+            <p id="image-help">JPEG, PNG eller WebP. Højst 5 MB pr. fil.
                 <?php if ($method === 'POST'): ?> Vælg billedfilen igen, før du gemmer.<?php endif; ?>
             </p>
             <?php if (isset($errors['image'])): ?>
@@ -127,4 +128,5 @@ require __DIR__ . '/../../admin/layout-start.php';
         </div>
         <button class="admin-button" type="submit">Gem arrangement</button>
     </form>
+    <script src="/admin/event-upload.js" defer></script>
 <?php require __DIR__ . '/../../admin/layout-end.php'; ?>

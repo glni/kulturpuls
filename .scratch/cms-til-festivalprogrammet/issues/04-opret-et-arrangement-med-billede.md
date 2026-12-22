@@ -23,4 +23,6 @@ Oversigten åbner oprettelsesformularen med den aktuelle søgning og det aktuell
 
 JPEG-, PNG- og WebP-billeder gemmes i Docker-volumenet event_uploads. Festivalprogrammet bruger samme billedfil på kortet og i detaljerne. README beskriver genskabelse af containerne.
 
-Verificeret med PHP-lint og HTTP mod PHP og MySQL i et separat Docker Compose-projekt. Testene dækkede adgang, CSRF, feltfejl, datoregler, pris, billedformater, filstørrelse, søgning, filter og billedvisning efter genskabelse af containerne.
+Verificeret med PHP-lint og HTTP mod PHP og MySQL i et separat Docker Compose-projekt. Testene dækkede adgang, CSRF, feltfejl, datoregler, pris, billedformater, filstørrelse, søgning, filter og billedvisning efter genskabelse af containerne. Gyldige uploads omfattede også animeret WebP og en PNG på 6.000 × 4.500 pixels.
+
+Kortet og detaljevisningen blev åbnet i Edge. Selve formularens upload og validering blev verificeret via HTTP. Ved valg af en fil over 5 MB viser formularens JavaScript en fejl inden afsendelse, så de øvrige felter bliver stående.

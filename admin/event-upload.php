@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 const EVENT_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
-const EVENT_UPLOAD_MAX_PIXELS = 25_000_000;
 
 function validateEventUpload(mixed $upload, array &$errors): ?array
 {
@@ -38,17 +37,18 @@ function validateEventUpload(mixed $upload, array &$errors): ?array
         $errors['image'] = 'Vælg et gyldigt JPEG-, PNG- eller WebP-billede.';
         return null;
     }
-    if ($info[0] * $info[1] > EVENT_UPLOAD_MAX_PIXELS) {
-        $errors['image'] = 'Billedet må højst have 25 megapixel.';
-        return null;
-    }
-
-    $image = match ($extension) {
-        'jpg' => @imagecreatefromjpeg($path),
-        'png' => @imagecreatefrompng($path),
-        'webp' => @imagecreatefromwebp($path),
-    };
-    if ($image === false) {
+    // Decode the complete file, including animation frames, in a separate process with bounded resources.
+    $process = proc_open([
+        '/usr/bin/magick', '-regard-warnings',
+        '-limit', 'memory', '64MiB', '-limit', 'map', '128MiB', '-limit', 'disk', '512MiB',
+        '-limit', 'thread', '1', '-limit', 'time', '15',
+        $extension . ':' . $path, 'null:',
+    ], [
+        ['file', '/dev/null', 'r'],
+        ['file', '/dev/null', 'w'],
+        ['file', '/dev/null', 'w'],
+    ], $pipes);
+    if (!is_resource($process) || proc_close($process) !== 0) {
         $errors['image'] = 'Billedet kunne ikke læses. Vælg et gyldigt JPEG-, PNG- eller WebP-billede.';
         return null;
     }
