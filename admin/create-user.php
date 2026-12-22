@@ -28,7 +28,7 @@ function readHiddenPassword(string $prompt): string
     return $password;
 }
 
-function readNewPassword(): string
+function readNewPasswordHash(?string $currentHash = null): string
 {
     $password = readHiddenPassword('Adgangskode: ');
     $confirmation = readHiddenPassword('Gentag adgangskode: ');
@@ -38,17 +38,24 @@ function readNewPassword(): string
     if ($password !== $confirmation) {
         throw new RuntimeException('Adgangskoderne er forskellige.');
     }
+    if ($currentHash !== null && password_verify($password, $currentHash)) {
+        throw new RuntimeException('Den nye adgangskode skal være forskellig fra den nuværende.');
+    }
 
-    return $password;
+    return password_hash($password, PASSWORD_ARGON2ID);
 }
 
-$action = $argc === 2 ? 'create' : ($argv[1] ?? '');
-if (!stream_isatty(STDIN) || !($argc === 2 || $argc === 3)
-    || !in_array($action, ['create', 'reset-password', 'remove'], true)) {
-    fwrite(STDERR, "Brug en interaktiv terminal: php admin/create-user.php [create|reset-password|remove] brugernavn\n");
+$actions = ['create', 'reset-password', 'remove'];
+$firstArgument = $argv[1] ?? '';
+$legacyCreate = $argc === 2 && !in_array($firstArgument, $actions, true);
+$explicitAction = $argc === 3 && in_array($firstArgument, $actions, true);
+if (!stream_isatty(STDIN) || !($legacyCreate || $explicitAction)) {
+    $usage = implode('|', $actions);
+    fwrite(STDERR, "Brug en interaktiv terminal: php admin/create-user.php [$usage] brugernavn\n");
     exit(1);
 }
 
+$action = $legacyCreate ? 'create' : $firstArgument;
 $username = trim($argv[$argc - 1]);
 if (!isValidAdminUsername($username)) {
     fwrite(STDERR, "Brugernavnet skal have 1–80 tegn uden kontroltegn.\n");
@@ -59,25 +66,27 @@ try {
     $database = connectToDatabase();
     switch ($action) {
         case 'create':
-            $passwordHash = password_hash(readNewPassword(), PASSWORD_ARGON2ID);
+            $passwordHash = readNewPasswordHash();
             $insert = $database->prepare('INSERT INTO admin_users (username, password_hash) VALUES (?, ?)');
             $insert->execute([$username, $passwordHash]);
             fwrite(STDOUT, "Administratoren blev oprettet.\n");
             break;
         case 'reset-password':
-            // Target the same account even if the username is reused while the operator types.
-            $query = $database->prepare('SELECT id FROM admin_users WHERE username = ?');
+            $query = $database->prepare('SELECT id, password_hash FROM admin_users WHERE username = ?');
             $query->execute([$username]);
-            $adminId = $query->fetchColumn();
-            if ($adminId === false) {
+            $account = $query->fetch(PDO::FETCH_ASSOC);
+            if ($account === false) {
                 throw new RuntimeException('Administratoren blev ikke fundet.');
             }
 
-            $passwordHash = password_hash(readNewPassword(), PASSWORD_ARGON2ID);
-            $update = $database->prepare('UPDATE admin_users SET password_hash = ? WHERE id = ?');
-            $update->execute([$passwordHash, $adminId]);
+            $passwordHash = readNewPasswordHash($account['password_hash']);
+            // Apply the reset only if the account and its password stayed the same during input.
+            $update = $database->prepare(
+                'UPDATE admin_users SET password_hash = ? WHERE id = ? AND CAST(password_hash AS BINARY) = ?',
+            );
+            $update->execute([$passwordHash, $account['id'], $account['password_hash']]);
             if ($update->rowCount() === 0) {
-                throw new RuntimeException('Administratoren blev ikke fundet.');
+                throw new RuntimeException('Kontoen er ændret eller fjernet under indtastningen. Start forfra.');
             }
             fwrite(STDOUT, "Adgangskoden blev nulstillet.\n");
             break;

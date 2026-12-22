@@ -31,6 +31,8 @@ docker compose exec php php /var/www/html/admin/create-user.php anna
 
 Udskift `anna` med administratorens personlige brugernavn. Indtast adgangskoden to gange ved de skjulte prompter. Brug mindst 10 tegn. Mellemrum, også først og sidst i adgangskoden, tæller med.
 
+Hvis brugernavnet er `create`, `reset-password` eller `remove`, skal du skrive handlingen `create` før brugernavnet.
+
 Åbn [administrationen](http://127.0.0.1:8080/admin/) og log ind. Efter fem mislykkede forsøg fra samme IP-adresse afvises flere forsøg indtil udløbet af perioden på 15 minutter. Sessionen udløber efter 30 minutters inaktivitet eller senest efter 8 timer.
 
 ## Nulstil adgangskoden for en administrator
@@ -39,7 +41,7 @@ Udskift `anna` med administratorens personlige brugernavn. Indtast adgangskoden 
 docker compose exec php php /var/www/html/admin/create-user.php reset-password anna
 ```
 
-Udskift `anna` med administratorens brugernavn. Indtast den nye adgangskode to gange ved de skjulte prompter. De samme adgangskodekrav gælder som ved oprettelse.
+Udskift `anna` med administratorens brugernavn. Indtast den nye adgangskode to gange ved de skjulte prompter. De samme adgangskodekrav gælder som ved oprettelse. Vælg en adgangskode, der er forskellig fra den nuværende.
 
 ## Fjern en administrator
 
