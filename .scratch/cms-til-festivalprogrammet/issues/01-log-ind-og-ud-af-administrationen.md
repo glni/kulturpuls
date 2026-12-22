@@ -22,5 +22,5 @@ Den teknisk ansvarlige kan klargøre databasen og oprette en administrator fra P
 
 `/admin/` giver adgang til den beskyttede side `/admin/oversigt.php`. [README.md](../../../README.md) beskriver migration, kontooprettelse og HTTPS.
 
-I et særskilt Docker-miljø blev den friske installation, migration kørt to gange, skjult kontooprettelse og adgang for to forskellige konti verificeret. HTTP-testene dækkede også afviste loginforsøg, nyt sessions-id, CSRF, logout og begge udløbsgrænser. I Edge førte et gæstebesøg på den beskyttede side til loginformularen.
+I et særskilt Docker-miljø blev den friske installation, migration kørt to gange, skjult kontooprettelse og adgang for to forskellige konti verificeret, inklusive et brugernavn på 80 Unicode-tegn. HTTP-testene dækkede også afviste loginforsøg, nyt sessions-id, CSRF, logout og begge udløbsgrænser. I Edge førte et gæstebesøg på den beskyttede side til loginformularen. Login og logout med begge konti blev verificeret med HTTP-testene.
 

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/session.php';
+require_once __DIR__ . '/username.php';
 
 const ADMIN_LOGIN_LIMIT = 5;
 const ADMIN_LOGIN_WINDOW = 15 * 60;
@@ -33,9 +34,12 @@ function verifyAdminLogin(string $username, #[SensitiveParameter] string $passwo
             return null;
         }
 
-        $query = connectToDatabase()->prepare('SELECT id, password_hash FROM admin_users WHERE username = ?');
-        $query->execute([$username]);
-        $account = $query->fetch(PDO::FETCH_ASSOC);
+        $account = false;
+        if (isValidAdminUsername($username)) {
+            $query = connectToDatabase()->prepare('SELECT id, password_hash FROM admin_users WHERE username = ?');
+            $query->execute([$username]);
+            $account = $query->fetch(PDO::FETCH_ASSOC);
+        }
         $valid = password_verify($password, $account['password_hash'] ?? ADMIN_DUMMY_HASH);
         $failures = $valid && $account ? 0 : $failures + 1;
 

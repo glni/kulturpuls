@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../public/database.php';
+require __DIR__ . '/username.php';
 
 function readHiddenPassword(string $prompt): string
 {
@@ -33,7 +34,7 @@ if ($argc !== 2 || !stream_isatty(STDIN)) {
 }
 
 $username = trim($argv[1]);
-if (preg_match('/\A[^\p{C}]{1,80}\z/u', $username) !== 1) {
+if (!isValidAdminUsername($username)) {
     fwrite(STDERR, "Brugernavnet skal have 1–80 tegn uden kontroltegn.\n");
     exit(1);
 }

@@ -52,8 +52,8 @@ function currentAdmin(): ?array
         }
     }
 
-    endAdminSession();
-    adminRedirect('/admin/');
+    $_SESSION = [];
+    return null;
 }
 
 function requireAdmin(): array
@@ -95,7 +95,7 @@ function adminCsrfToken(): string
     return $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
 }
 
-function requireAdminPost(): void
+function requirePostWithAdminCsrfToken(): void
 {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         header('Allow: POST');

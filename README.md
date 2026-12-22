@@ -11,7 +11,14 @@ docker compose up -d --build
 MySQL opretter automatisk `admin_users`, når det starter med et tomt datavolumen. Hvis datavolumenet allerede indeholder en database, skal du køre migrationen, når MySQL er klar. Udskift `kulturpuls` med værdien af `MYSQL_DATABASE`, hvis du bruger et andet databasenavn. Indtast `MYSQL_ROOT_PASSWORD` ved prompten.
 
 ```powershell
-docker compose exec mysql mysql --user=root --password kulturpuls --execute="SOURCE /docker-entrypoint-initdb.d/01-admin-users.sql"
+docker compose exec mysql mysql --user=root --password kulturpuls
+```
+
+Kør følgende ved MySQL-prompten.
+
+```sql
+SOURCE /docker-entrypoint-initdb.d/01-admin-users.sql;
+EXIT;
 ```
 
 Migrationen kan køres igen. Den opretter tabellen, hvis den mangler, og bevarer eksisterende tabeller og data.

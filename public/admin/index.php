@@ -12,7 +12,7 @@ if (currentAdmin() !== null) {
 $loginFailed = false;
 $username = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    requireAdminPost();
+    requirePostWithAdminCsrfToken();
     $username = is_string($_POST['username'] ?? null) ? trim($_POST['username']) : '';
     $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
     $account = verifyAdminLogin($username, $password);
@@ -32,13 +32,10 @@ require __DIR__ . '/../../admin/layout-start.php';
         <?php endif; ?>
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(adminCsrfToken()) ?>">
         <label for="username">Brugernavn</label>
-        <input id="username" name="username" autocomplete="username" maxlength="80"
+        <input id="username" name="username" autocomplete="username"
                value="<?= htmlspecialchars($username) ?>" required>
         <label for="password">Adgangskode</label>
         <input id="password" name="password" type="password" autocomplete="current-password" required>
         <button class="admin-button" type="submit">Log ind</button>
     </form>
-    <a class="admin-program-link" href="/">Til festivalprogrammet</a>
-</main>
-</body>
-</html>
+<?php require __DIR__ . '/../../admin/layout-end.php'; ?>
