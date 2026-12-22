@@ -67,7 +67,7 @@ KULTURPULS får en dansk administrationsside, hvor en administrator kan finde, o
 
 ### Billeder og offentlig visning
 
-- Accepter nye billeder som JPEG, PNG eller WebP på højst 5 MB pr. fil. Vis formater og størrelsesgrænse i formularen. Kontrollér på serveren, at den uploadede fil er et gyldigt billede i et tilladt format. Giv nye uploads unikke filnavne.
+- Accepter nye billeder som JPEG, PNG eller WebP på højst 5 MB og 32 megapixel, med højst 16.000 pixel på hver led. Vis formater og grænser i formularen. Kontrollér på serveren, at den uploadede fil er et gyldigt billede i et tilladt format. Giv en særskilt feltfejl, hvis et billede overskrider behandlingsgrænsen under afkodning. Giv nye uploads unikke filnavne.
 - Gem billedfiler under den offentlige dokumentrod i dedikeret, vedvarende billedlagring uden PHP-afvikling. Gem kun filnavnet i arrangementets eksisterende billedfelt. Ved redigering genbruges en eksisterende gyldig billedfil automatisk. Hvis den mangler, kræves en ny upload ved gemning.
 - Ryd kun op i CMS’ets egne uploads. Fjern først en tidligere upload, efter at ændringen eller sletningen er gennemført, og kun når ingen arrangementer længere refererer til filen. Sørg for, at et mislykket forsøg ikke efterlader et arrangement med reference til en fil, der mangler.
 - Gemte ændringer slår igennem efter festivalprogrammets nuværende datoregler. Bevar den offentlige adgang, designet, fritekstsøgningen, kategorifiltreringen, arrangementskortene og detaljevisningen. Vis det samme billede på kortet og i detaljerne. Brug det eksisterende KULTURPULS-udtryk i administrationen, herunder Montserrat, farver og knapstil. Gør oversigt, formularer og statusbeskeder tydelige på både mobil og desktop.

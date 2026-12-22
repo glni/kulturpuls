@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/event-upload.php';
-require_once __DIR__ . '/../public/event-image.php';
 
 function findEventForEdit(PDO $database, int $id, bool $lock = false): ?array
 {
@@ -40,15 +39,9 @@ function validExistingEventImage(?string $filename): ?string
 
     $path = __DIR__ . '/../public/' . rawurldecode($url);
     $info = @getimagesize($path);
-    $format = match ($info[2] ?? null) {
-        IMAGETYPE_JPEG => 'jpg',
-        IMAGETYPE_PNG => 'png',
-        IMAGETYPE_WEBP => 'webp',
-        IMAGETYPE_GIF => 'gif',
-        IMAGETYPE_AVIF => 'avif',
-        default => null,
-    };
-    return $format !== null && canDecodeEventImage($path, $format) ? $url : null;
+    $format = EVENT_IMAGE_EXTENSIONS[$info[2] ?? 0] ?? null;
+    // Existing images can be larger than new uploads. A resource limit does not establish corruption.
+    return $format !== null && decodeEventImage($path, $format) !== 'invalid' ? $url : null;
 }
 
 function updateEventWithUpload(PDO $database, int $id, string $version, array $event, ?array $upload): ?array

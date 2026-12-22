@@ -183,7 +183,10 @@ require __DIR__ . '/layout-start.php';
                    data-max-bytes="<?= EVENT_UPLOAD_MAX_BYTES ?>"
                    aria-describedby="image-help<?= isset($errors['image']) ? ' image-error' : '' ?>"
                    <?= isset($errors['image']) ? 'aria-invalid="true"' : '' ?>>
-            <p id="image-help">JPEG, PNG eller WebP. Højst 5 MB pr. fil.
+            <p id="image-help">JPEG, PNG eller WebP. Højst 5 MB,
+                <?= number_format(EVENT_UPLOAD_MAX_PIXELS / 1_000_000, 0, ',', '.') ?> megapixel og
+                <?= number_format(EVENT_UPLOAD_MAX_SIDE, 0, ',', '.') ?> pixel på hver led.
+                Store animationer kan også overskride grænsen for billedbehandling.
                 <?php if ($editing && $currentImage === null): ?> Det nuværende billede mangler eller er ugyldigt. Vælg et nyt billede.<?php endif; ?>
                 <?php if ($reselectImage): ?> Vælg filen igen, hvis du vil bruge den.<?php endif; ?>
             </p>

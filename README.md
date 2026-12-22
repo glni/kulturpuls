@@ -8,7 +8,19 @@ Kør kommandoerne fra projektmappen i PhpStorm-terminalen. Ved første installat
 docker compose up -d --build
 ```
 
-MySQL opretter automatisk `admin_users`, når det starter med et tomt datavolumen. Hvis datavolumenet allerede indeholder en database, skal du køre migrationen, når MySQL er klar. Udskift `kulturpuls` med værdien af `MYSQL_DATABASE`, hvis du bruger et andet databasenavn. Indtast `MYSQL_ROOT_PASSWORD` ved prompten.
+Ved første installation opretter MySQL automatisk tabellerne og billed- og revisionsfelterne.
+
+### Opgradér et eksisterende MySQL-volumen
+
+Brug samme Compose-projektnavn som hidtil, og tag backup af databasen og et eventuelt `event_uploads`-volumen. Sæt webdelen på pause under opgraderingen, byg PHP-containeren, og start MySQL.
+
+```powershell
+docker compose stop php
+docker compose build php
+docker compose up -d mysql
+```
+
+Kør følgende, når MySQL er klar. Udskift `kulturpuls` med værdien af `MYSQL_DATABASE`, hvis du bruger et andet databasenavn. Indtast `MYSQL_ROOT_PASSWORD` ved prompten.
 
 ```powershell
 docker compose exec mysql mysql --user=root --password kulturpuls
@@ -22,7 +34,14 @@ SOURCE /docker-entrypoint-initdb.d/migrations/add-event-edit-revision.sql;
 EXIT;
 ```
 
-Begge migrationer kan køres igen. Den første opretter administratortabellen, og den anden tilføjer revisionsnummeret til arrangementer. En frisk installation får revisionsfeltet fra databaseskemaet.
+Kør derefter billedmigrationen, og start webdelen, når migrationen er gennemført uden fejl.
+
+```powershell
+docker compose run --rm --no-deps --user www-data php php /var/www/html/admin/migrate-event-images.php
+docker compose up -d
+```
+
+Alle tre migrationer kan køres igen. Billedmigrationen tilføjer `events.image_filename`, hvis feltet mangler. Den kopierer ældre billeder fra `event_images` til `event_uploads` byte for byte og gemmer først filnavnet, når filen er på plads. Den bevarer den gamle billedtabel, eksisterende filnavne, arrangementsdata og gæsternes gemte henvisninger. Hvis en række giver fejl, viser kommandoen arrangementets id. Ret fejlen og kør samme kommando igen. Ved volumener fra før billedtabellen får arrangementer uden en tidligere billedfil fortsat et tomt billedfelt.
 
 ## Bevar billeder uploadet fra administrationen
 
