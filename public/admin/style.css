@@ -1,0 +1,59 @@
+.admin-page {
+    max-width: 46rem;
+    margin-inline: auto;
+}
+
+.admin-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.admin-login {
+    display: grid;
+    gap: 8px;
+    max-width: 26rem;
+    margin-block: 24px;
+}
+
+.admin-login label {
+    font-weight: 600;
+}
+
+.admin-login input:not([type="hidden"]) {
+    width: 100%;
+    min-height: 44px;
+    margin-bottom: 8px;
+    padding: 8px 14px;
+    border: 1px solid var(--control-border);
+    border-radius: 22px;
+    background: var(--paper);
+}
+
+.admin-button {
+    justify-self: start;
+    min-height: 40px;
+    padding: 8px 16px;
+    border: 1px solid var(--accent);
+    border-radius: 55px;
+    color: white;
+    background: var(--accent);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.admin-error {
+    margin-bottom: 8px;
+    color: #861b29;
+}
+
+.admin-status {
+    margin-block: 24px;
+}
+
+.admin-program-link {
+    color: var(--accent);
+    font-weight: 600;
+}

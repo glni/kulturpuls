@@ -1,0 +1,31 @@
+# KULTURPULS
+
+## Klargør administrationen i Docker
+
+Kør kommandoerne fra projektmappen i PhpStorm-terminalen. Ved første installation kopierer du `.env.example` til `.env` og udfylder databaseindstillingerne. Start derefter miljøet med følgende kommando.
+
+```powershell
+docker compose up -d --build
+```
+
+MySQL opretter automatisk `admin_users`, når det starter med et tomt datavolumen. Hvis datavolumenet allerede indeholder en database, skal du køre migrationen, når MySQL er klar. Udskift `kulturpuls` med værdien af `MYSQL_DATABASE`, hvis du bruger et andet databasenavn. Indtast `MYSQL_ROOT_PASSWORD` ved prompten.
+
+```powershell
+docker compose exec mysql mysql --user=root --password kulturpuls --execute="SOURCE /docker-entrypoint-initdb.d/01-admin-users.sql"
+```
+
+Migrationen kan køres igen. Den opretter tabellen, hvis den mangler, og bevarer eksisterende tabeller og data.
+
+## Opret en administrator
+
+```powershell
+docker compose exec php php /var/www/html/admin/create-user.php anna
+```
+
+Udskift `anna` med administratorens personlige brugernavn. Indtast adgangskoden to gange ved de skjulte prompter. Brug mindst 10 tegn. Mellemrum, også først og sidst i adgangskoden, tæller med.
+
+Åbn [administrationen](http://127.0.0.1:8080/admin/) og log ind. Efter fem mislykkede forsøg fra samme IP-adresse afvises flere forsøg indtil udløbet af perioden på 15 minutter. Sessionen udløber efter 30 minutters inaktivitet eller senest efter 8 timer.
+
+## HTTPS ved drift over nettet
+
+Kør administrationen over HTTPS, og omdirigér HTTP til HTTPS før login. Hvis en reverse proxy håndterer TLS, skal den betroede serverkonfiguration også signalere HTTPS til PHP via `HTTPS=on`, så sessionscookien får attributten `Secure`.

@@ -5,6 +5,7 @@ services:
       - "127.0.0.1:8080:80"
     volumes:
       - ./public:/var/www/html/public:ro
+      - ./admin:/var/www/html/admin:ro
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE:?Set MYSQL_DATABASE in .env}
       MYSQL_USER: ${MYSQL_USER:?Set MYSQL_USER in .env}
