@@ -11,6 +11,8 @@ $eventCreated = $_SESSION['admin_event_created'] ?? false;
 unset($_SESSION['admin_event_created']);
 $eventUpdated = $_SESSION['admin_event_updated'] ?? false;
 unset($_SESSION['admin_event_updated']);
+$eventDeleted = $_SESSION['admin_event_deleted'] ?? false;
+unset($_SESSION['admin_event_deleted']);
 
 $showPast = ($_GET['status'] ?? '') === 'afsluttede';
 $requestedSearch = $_GET['q'] ?? '';
@@ -41,6 +43,8 @@ require __DIR__ . '/../../admin/layout-start.php';
         <p class="admin-status" role="status">Arrangementet er oprettet.</p>
     <?php elseif ($eventUpdated): ?>
         <p class="admin-status" role="status">Arrangementet er opdateret.</p>
+    <?php elseif ($eventDeleted): ?>
+        <p class="admin-status" role="status">Arrangementet er slettet.</p>
     <?php endif; ?>
     <form class="admin-event-filter" method="get" action="/admin/oversigt.php">
         <div>
@@ -80,9 +84,14 @@ require __DIR__ . '/../../admin/layout-start.php';
                             <dd><?= htmlspecialchars($event['category']) ?></dd>
                         </div>
                     </dl>
-                    <a class="admin-button admin-edit-button"
-                       href="/admin/rediger.php?id=<?= (int) $event['id'] ?>&amp;<?= htmlspecialchars($returnQuery) ?>"
-                       aria-label="Rediger <?= htmlspecialchars($event['title']) ?>">Rediger</a>
+                    <div class="admin-event-actions">
+                        <a class="admin-button"
+                           href="/admin/rediger.php?id=<?= (int) $event['id'] ?>&amp;<?= htmlspecialchars($returnQuery) ?>"
+                           aria-label="Rediger <?= htmlspecialchars($event['title']) ?>">Rediger</a>
+                        <a class="admin-button admin-delete-button"
+                           href="/admin/slet.php?id=<?= (int) $event['id'] ?>&amp;<?= htmlspecialchars($returnQuery) ?>"
+                           aria-label="Slet <?= htmlspecialchars($event['title']) ?>">Slet</a>
+                    </div>
                 </li>
             <?php endforeach; ?>
         </ul>

@@ -166,8 +166,16 @@ a.admin-button {
     border-color: #861b29;
 }
 
-.admin-edit-button {
+.admin-event-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
     margin-top: 12px;
+}
+
+.admin-delete-button {
+    border-color: #861b29;
+    background: #861b29;
 }
 
 .admin-current-image {
