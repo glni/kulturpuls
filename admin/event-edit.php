@@ -87,11 +87,7 @@ function updateEventWithUpload(PDO $database, int $id, string $version, array $e
     // Keep the new file if the connection drops during commit and the outcome is unknown.
     $database->commit();
     if ($upload !== null) {
-        try {
-            removeUnusedCmsEventImage($database, $oldFilename);
-        } catch (PDOException $error) {
-            error_log($error->getMessage());
-        }
+        removeUnusedCmsEventImage($database, $oldFilename);
     }
     return null;
 }
@@ -103,12 +99,17 @@ function removeUnusedCmsEventImage(PDO $database, ?string $filename): void
     }
 
     // CMS writes either retain their own reference or assign a new unique filename.
-    $query = $database->prepare('SELECT 1 FROM events WHERE image_filename = ? LIMIT 1');
-    $query->execute([$filename]);
-    if ($query->fetchColumn() === false) {
-        $path = __DIR__ . '/../public/uploads/' . $filename;
-        if (is_file($path) && !@unlink($path) && is_file($path)) {
-            error_log('Kunne ikke fjerne det tidligere arrangementsbillede: ' . $filename);
-        }
+    try {
+        $query = $database->prepare('SELECT 1 FROM events WHERE image_filename = ? LIMIT 1');
+        $query->execute([$filename]);
+        $isReferenced = $query->fetchColumn() !== false;
+    } catch (PDOException $error) {
+        error_log($error->getMessage());
+        return;
+    }
+
+    $path = __DIR__ . '/../public/uploads/' . $filename;
+    if (!$isReferenced && is_file($path) && !@unlink($path) && is_file($path)) {
+        error_log('Kunne ikke fjerne det tidligere arrangementsbillede: ' . $filename);
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 require __DIR__ . '/session.php';
 require __DIR__ . '/event-input.php';
 require __DIR__ . '/event-edit.php';
+require __DIR__ . '/event-overview.php';
 
 startAdminSession();
 $administrator = requireAdmin();
@@ -15,11 +16,7 @@ if ($method !== 'GET' && $method !== 'POST') {
     exit;
 }
 
-$search = $_GET['q'] ?? '';
-$returnQuery = http_build_query([
-    'q' => is_string($search) ? $search : '',
-    'status' => ($_GET['status'] ?? '') === 'afsluttede' ? 'afsluttede' : 'aktuelle',
-]);
+$returnQuery = http_build_query(eventOverviewParameters($_GET));
 $overviewUrl = '/admin/oversigt.php?' . $returnQuery;
 
 $database = connectToDatabase();

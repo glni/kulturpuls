@@ -22,4 +22,4 @@ Administratoren kan bekræfte en aflysning fra oversigten. Arrangementet og gæs
 
 Arrangementet og dets gemte henvisninger slettes i samme transaktion. Efter gennemført sletning ryddes en eventuel ubrugt CMS-upload op, og administratoren vender tilbage til sin søgning og sit filter.
 
-HTTP-test mod PHP og MySQL i Docker dækkede adgang, CSRF, konflikt mellem to administratorer, rollback med en gemt henvisning, genbrug af søgning og filter, oprydning af en ubrugt upload og bevarelse af delte og medfølgende billeder. Det offentlige programs HTML blev kontrolleret for søgning, kategorifilter og detaljer for de resterende arrangementer.
+HTTP-test mod PHP og MySQL i Docker dækkede adgang, CSRF, konflikt mellem to administratorer, rollback med en gemt henvisning, genbrug af søgning og filter, oprydning af en ubrugt upload og bevarelse af delte og medfølgende billeder. Som gæst i IDE-browseren blev kategorien Film valgt, søgningen indsnævret til Kortfilm, og detaljevisningen åbnet fra det tilbageværende resultat.

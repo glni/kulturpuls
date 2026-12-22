@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../../admin/session.php';
+require __DIR__ . '/../../admin/event-overview.php';
 require __DIR__ . '/../event-dates.php';
 
 startAdminSession();
@@ -14,13 +15,10 @@ unset($_SESSION['admin_event_updated']);
 $eventDeleted = $_SESSION['admin_event_deleted'] ?? false;
 unset($_SESSION['admin_event_deleted']);
 
-$showPast = ($_GET['status'] ?? '') === 'afsluttede';
-$requestedSearch = $_GET['q'] ?? '';
-$search = is_string($requestedSearch) ? $requestedSearch : '';
-$returnQuery = http_build_query([
-    'q' => $search,
-    'status' => $showPast ? 'afsluttede' : 'aktuelle',
-]);
+$overviewParameters = eventOverviewParameters($_GET);
+$showPast = $overviewParameters['status'] === 'afsluttede';
+$search = $overviewParameters['q'];
+$returnQuery = http_build_query($overviewParameters);
 $eventCondition = $showPast ? 'NOT ' . CURRENT_EVENT_CONDITION : CURRENT_EVENT_CONDITION;
 $direction = $showPast ? 'DESC' : 'ASC';
 

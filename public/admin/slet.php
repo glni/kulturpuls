@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/../../admin/session.php';
 require __DIR__ . '/../../admin/event-edit.php';
+require __DIR__ . '/../../admin/event-overview.php';
 require __DIR__ . '/../event-dates.php';
 
 startAdminSession();
@@ -17,11 +18,7 @@ if ($isPost) {
     exit;
 }
 
-$search = $_GET['q'] ?? '';
-$returnQuery = http_build_query([
-    'q' => is_string($search) ? $search : '',
-    'status' => ($_GET['status'] ?? '') === 'afsluttede' ? 'afsluttede' : 'aktuelle',
-]);
+$returnQuery = http_build_query(eventOverviewParameters($_GET));
 $overviewUrl = '/admin/oversigt.php?' . $returnQuery;
 $eventId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $database = connectToDatabase();
@@ -50,11 +47,7 @@ if ($eventId && $isPost) {
     }
 
     if (!$deleteError && $current !== null && !$conflict) {
-        try {
-            removeUnusedCmsEventImage($database, $current['image_filename']);
-        } catch (PDOException $error) {
-            error_log($error->getMessage());
-        }
+        removeUnusedCmsEventImage($database, $current['image_filename']);
         $_SESSION['admin_event_deleted'] = true;
         adminRedirect($overviewUrl);
     }
