@@ -33,6 +33,22 @@ Udskift `anna` med administratorens personlige brugernavn. Indtast adgangskoden 
 
 Åbn [administrationen](http://127.0.0.1:8080/admin/) og log ind. Efter fem mislykkede forsøg fra samme IP-adresse afvises flere forsøg indtil udløbet af perioden på 15 minutter. Sessionen udløber efter 30 minutters inaktivitet eller senest efter 8 timer.
 
+## Nulstil adgangskoden for en administrator
+
+```powershell
+docker compose exec php php /var/www/html/admin/create-user.php reset-password anna
+```
+
+Udskift `anna` med administratorens brugernavn. Indtast den nye adgangskode to gange ved de skjulte prompter. De samme adgangskodekrav gælder som ved oprettelse.
+
+## Fjern en administrator
+
+```powershell
+docker compose exec php php /var/www/html/admin/create-user.php remove anna
+```
+
+Udskift `anna` med brugernavnet på den konto, du vil fjerne. Kommandoen sletter kontoen med det samme. Ved nulstilling og fjernelse afvises kontoens aktive sessioner, næste gang de bruger administrationen. Andre administratorers sessioner fortsætter.
+
 ## HTTPS ved drift over nettet
 
 Kør administrationen over HTTPS, og omdirigér HTTP til HTTPS før login. Hvis en reverse proxy håndterer TLS, skal den betroede serverkonfiguration også signalere HTTPS til PHP via `HTTPS=on`, så sessionscookien får attributten `Secure`.
