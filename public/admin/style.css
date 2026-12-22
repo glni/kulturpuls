@@ -165,3 +165,34 @@ a.admin-button {
 .admin-event-field [aria-invalid="true"] {
     border-color: #861b29;
 }
+
+.admin-edit-button {
+    margin-top: 12px;
+}
+
+.admin-current-image {
+    width: min(100%, 16rem);
+    height: auto;
+}
+
+.admin-draft {
+    margin-block: 24px;
+    overflow-wrap: anywhere;
+}
+
+.admin-draft dt {
+    font-weight: 600;
+}
+
+.admin-draft dd {
+    margin: 0 0 8px;
+    white-space: pre-wrap;
+}
+
+@media (min-width: 44rem) {
+    .admin-conflict {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 24px;
+    }
+}

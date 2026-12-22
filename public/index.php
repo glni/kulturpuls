@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/database.php';
+require __DIR__ . '/event-image.php';
 require __DIR__ . '/event-dates.php';
 
 $database = connectToDatabase();
@@ -62,17 +63,6 @@ function eventPrice(?string $price): string
         (float) $price === 0.0 => 'Gratis',
         default => number_format((float) $price, str_ends_with($price, '.00') ? 0 : 2, ',', '.') . ' kr.',
     };
-}
-
-function eventImageUrl(?string $filename): ?string
-{
-    if ($filename === null || !preg_match('/\A[^\/\\\\\x00]+\.(?:png|jpe?g|webp|gif|avif)\z/i', $filename)) {
-        return null;
-    }
-
-    $directory = preg_match('/\A[a-f0-9]{32}\.(?:jpg|png|webp)\z/', $filename)
-        && is_file(__DIR__ . '/uploads/' . $filename) ? 'uploads/' : 'assets/';
-    return is_file(__DIR__ . '/' . $directory . $filename) ? $directory . rawurlencode($filename) : null;
 }
 
 ?>

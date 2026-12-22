@@ -9,15 +9,21 @@ startAdminSession();
 $administrator = requireAdmin();
 $eventCreated = $_SESSION['admin_event_created'] ?? false;
 unset($_SESSION['admin_event_created']);
+$eventUpdated = $_SESSION['admin_event_updated'] ?? false;
+unset($_SESSION['admin_event_updated']);
 
 $showPast = ($_GET['status'] ?? '') === 'afsluttede';
 $requestedSearch = $_GET['q'] ?? '';
 $search = is_string($requestedSearch) ? $requestedSearch : '';
+$returnQuery = http_build_query([
+    'q' => $search,
+    'status' => $showPast ? 'afsluttede' : 'aktuelle',
+]);
 $eventCondition = $showPast ? 'NOT ' . CURRENT_EVENT_CONDITION : CURRENT_EVENT_CONDITION;
 $direction = $showPast ? 'DESC' : 'ASC';
 
 $query = connectToDatabase()->prepare(<<<SQL
-    SELECT events.title, events.starts_at, events.location, categories.name AS category
+    SELECT events.id, events.title, events.starts_at, events.location, categories.name AS category
     FROM events
     JOIN categories ON categories.id = events.category_id
     WHERE {$eventCondition}
@@ -33,6 +39,8 @@ require __DIR__ . '/../../admin/layout-start.php';
 ?>
     <?php if ($eventCreated): ?>
         <p class="admin-status" role="status">Arrangementet er oprettet.</p>
+    <?php elseif ($eventUpdated): ?>
+        <p class="admin-status" role="status">Arrangementet er opdateret.</p>
     <?php endif; ?>
     <form class="admin-event-filter" method="get" action="/admin/oversigt.php">
         <div>
@@ -49,10 +57,7 @@ require __DIR__ . '/../../admin/layout-start.php';
         <button class="admin-button" type="submit">Søg</button>
     </form>
 
-    <a class="admin-button" href="/admin/opret.php?<?= htmlspecialchars(http_build_query([
-        'q' => $search,
-        'status' => $showPast ? 'afsluttede' : 'aktuelle',
-    ])) ?>">Opret arrangement</a>
+    <a class="admin-button" href="/admin/opret.php?<?= htmlspecialchars($returnQuery) ?>">Opret arrangement</a>
 
     <?php if ($events === []): ?>
         <p class="admin-status">Ingen <?= $view ?> arrangementer<?= $search !== '' ? ' matcher søgningen' : '' ?>.</p>
@@ -75,6 +80,9 @@ require __DIR__ . '/../../admin/layout-start.php';
                             <dd><?= htmlspecialchars($event['category']) ?></dd>
                         </div>
                     </dl>
+                    <a class="admin-button admin-edit-button"
+                       href="/admin/rediger.php?id=<?= (int) $event['id'] ?>&amp;<?= htmlspecialchars($returnQuery) ?>"
+                       aria-label="Rediger <?= htmlspecialchars($event['title']) ?>">Rediger</a>
                 </li>
             <?php endforeach; ?>
         </ul>
