@@ -33,9 +33,9 @@ function validateEventUpload(mixed $upload, array &$errors, bool $required): ?ar
     }
 
     $info = @getimagesize($path);
-    $type = $info[2] ?? null;
-    if (!in_array($type, [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
-        $errors['image'] = 'Vælg et gyldigt JPEG-, PNG- eller WebP-billede.';
+    $format = CMS_EVENT_IMAGE_FORMATS[$info[2] ?? 0] ?? null;
+    if ($format === null) {
+        $errors['image'] = 'Vælg et gyldigt billede i et af de tilladte formater.';
         return null;
     }
     [$width, $height] = $info;
@@ -45,13 +45,13 @@ function validateEventUpload(mixed $upload, array &$errors, bool $required): ?ar
         return null;
     }
 
-    $extension = EVENT_IMAGE_EXTENSIONS[$type];
+    $extension = $format['extension'];
     $decoding = decodeEventImage($path, $extension);
     if ($decoding !== 'valid') {
         $errors['image'] = match ($decoding) {
             'resource-limit' => 'Billedet kræver for meget behandling. Prøv mindre dimensioner eller færre animationsbilleder.',
             'unavailable' => 'Billedkontrollen er midlertidigt utilgængelig. Prøv igen senere.',
-            default => 'Billedet kunne ikke læses. Vælg et gyldigt JPEG-, PNG- eller WebP-billede.',
+            default => 'Billedet kunne ikke læses. Vælg et gyldigt billede i et af de tilladte formater.',
         };
         return null;
     }

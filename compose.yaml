@@ -1,6 +1,8 @@
 services:
   php:
-    build: ./docker/php
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
     ports:
       - "127.0.0.1:8080:80"
     volumes:

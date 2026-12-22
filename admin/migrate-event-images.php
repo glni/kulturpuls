@@ -12,7 +12,7 @@ require __DIR__ . '/../public/event-image.php';
 function storeLegacyEventImage(string $directory, string $data): string
 {
     $info = @getimagesizefromstring($data);
-    $extension = EVENT_IMAGE_EXTENSIONS[$info[2] ?? 0] ?? null;
+    $extension = EVENT_IMAGE_FORMATS[$info[2] ?? 0]['extension'] ?? null;
     if ($extension === null) {
         throw new RuntimeException('Billedformatet kunne ikke genkendes. Originalen er bevaret i MySQL.');
     }

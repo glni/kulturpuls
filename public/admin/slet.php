@@ -29,8 +29,7 @@ $deleteError = false;
 if ($eventId && $isPost) {
     try {
         $database->beginTransaction();
-        $current = findEventForEdit($database, $eventId, true);
-        $conflict = $current !== null && eventVersion($current) !== ($_POST['version'] ?? null);
+        [$current, $conflict] = lockEventAndCheckVersion($database, $eventId, $_POST['version'] ?? null);
         if ($current === null || $conflict) {
             $database->rollBack();
         } else {

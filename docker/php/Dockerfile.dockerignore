@@ -1,0 +1,7 @@
+**
+!public/
+!public/event-image.php
+!docker/
+!docker/php/
+!docker/php/Dockerfile
+!docker/php/000-default.conf

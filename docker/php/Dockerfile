@@ -9,4 +9,7 @@ RUN install -d -o www-data -g www-data -m 0700 /var/lib/kulturpuls-admin \
 RUN a2enmod headers \
     && install -d -o www-data -g www-data -m 0755 /var/www/html/public/uploads
 
-COPY 000-default.conf /etc/apache2/sites-available/000-default.conf
+COPY public/event-image.php /tmp/event-image.php
+RUN php -r 'require "/tmp/event-image.php"; printf("<FilesMatch \"%s\">\n    Require all granted\n</FilesMatch>\n", eventUploadFilenamePattern());' \
+    > /etc/apache2/event-upload-files.conf && rm /tmp/event-image.php
+COPY docker/php/000-default.conf /etc/apache2/sites-available/000-default.conf

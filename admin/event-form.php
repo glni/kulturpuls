@@ -179,11 +179,12 @@ require __DIR__ . '/layout-start.php';
                 <img class="admin-current-image" src="/<?= htmlspecialchars($currentImage) ?>" alt="Arrangementets nuværende billede">
             <?php endif; ?>
             <label for="image"><?= $currentImage !== null ? 'Udskift billede (valgfri)' : 'Billede' ?></label>
-            <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp"<?= $currentImage === null ? ' required' : '' ?>
+            <input id="image" name="image" type="file"
+                   accept="<?= htmlspecialchars(implode(',', array_column(CMS_EVENT_IMAGE_FORMATS, 'mime'))) ?>"<?= $currentImage === null ? ' required' : '' ?>
                    data-max-bytes="<?= EVENT_UPLOAD_MAX_BYTES ?>"
                    aria-describedby="image-help<?= isset($errors['image']) ? ' image-error' : '' ?>"
                    <?= isset($errors['image']) ? 'aria-invalid="true"' : '' ?>>
-            <p id="image-help">JPEG, PNG eller WebP. Højst 5 MB,
+            <p id="image-help"><?= htmlspecialchars(implode(', ', array_column(CMS_EVENT_IMAGE_FORMATS, 'label'))) ?>. Højst 5 MB,
                 <?= number_format(EVENT_UPLOAD_MAX_PIXELS / 1_000_000, 0, ',', '.') ?> megapixel og
                 <?= number_format(EVENT_UPLOAD_MAX_SIDE, 0, ',', '.') ?> pixel på hver led.
                 Store animationer kan også overskride grænsen for billedbehandling.

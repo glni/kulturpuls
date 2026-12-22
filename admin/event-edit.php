@@ -20,6 +20,12 @@ function eventVersion(array $event): string
     return hash('sha256', serialize($event));
 }
 
+function lockEventAndCheckVersion(PDO $database, int $id, mixed $expectedVersion): array
+{
+    $event = findEventForEdit($database, $id, true);
+    return [$event, $event !== null && eventVersion($event) !== $expectedVersion];
+}
+
 function eventFormValues(array $event, array $fields): array
 {
     $values = [];
@@ -39,7 +45,7 @@ function validExistingEventImage(?string $filename): ?string
 
     $path = __DIR__ . '/../public/' . rawurldecode($url);
     $info = @getimagesize($path);
-    $format = EVENT_IMAGE_EXTENSIONS[$info[2] ?? 0] ?? null;
+    $format = EVENT_IMAGE_FORMATS[$info[2] ?? 0]['extension'] ?? null;
     // Existing images can be larger than new uploads. A resource limit does not establish corruption.
     return $format !== null && decodeEventImage($path, $format) !== 'invalid' ? $url : null;
 }
@@ -48,11 +54,11 @@ function updateEventWithUpload(PDO $database, int $id, string $version, array $e
 {
     $database->beginTransaction();
     try {
-        $current = findEventForEdit($database, $id, true);
+        [$current, $conflict] = lockEventAndCheckVersion($database, $id, $version);
         if ($current === null) {
             throw new RuntimeException('Arrangementet findes ikke længere.');
         }
-        if (eventVersion($current) !== $version) {
+        if ($conflict) {
             $database->rollBack();
             return $current;
         }
