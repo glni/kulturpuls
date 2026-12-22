@@ -3,10 +3,8 @@
 declare(strict_types=1);
 
 require __DIR__ . '/database.php';
+require __DIR__ . '/event-dates.php';
 
-const FESTIVAL_TIMEZONE = 'Europe/Copenhagen';
-
-$now = new DateTimeImmutable('now', new DateTimeZone(FESTIVAL_TIMEZONE));
 $database = connectToDatabase();
 $categories = $database->query('SELECT id, name FROM categories ORDER BY name')->fetchAll(PDO::FETCH_KEY_PAIR);
 $requestedCategoryId = $_GET['category'] ?? '';
@@ -15,6 +13,7 @@ $selectedCategoryId = is_string($requestedCategoryId) && isset($categories[$requ
     : '';
 $requestedSearch = $_GET['q'] ?? '';
 $search = is_string($requestedSearch) ? $requestedSearch : '';
+$currentEventCondition = CURRENT_EVENT_CONDITION;
 $program = $database->prepare(<<<SQL
     SELECT events.id, events.category_id, events.title, events.description, events.starts_at, events.ends_at,
            events.location, events.price, events.minimum_age, categories.name AS category,
@@ -27,13 +26,11 @@ $program = $database->prepare(<<<SQL
     FROM events
     JOIN categories ON categories.id = events.category_id
     LEFT JOIN stages ON stages.id = events.scene_id
-    WHERE events.ends_at > :now
-       OR (events.ends_at IS NULL AND events.starts_at >= :today)
+    WHERE {$currentEventCondition}
     ORDER BY events.starts_at, events.id
     SQL);
 $program->execute([
-    'now' => $now->format('Y-m-d H:i:s'),
-    'today' => $now->format('Y-m-d 00:00:00'),
+    ...eventDateParameters(),
     'title_search' => $search,
     'description_search' => $search,
     'location_search' => $search,
@@ -56,13 +53,6 @@ if ($search !== '') {
 function escape(string $value): string
 {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-}
-
-function eventTime(string $value): string
-{
-    $date = new DateTimeImmutable($value, new DateTimeZone(FESTIVAL_TIMEZONE));
-    return '<time datetime="' . $date->format('Y-m-d\TH:i') . '">'
-        . $date->format('j.n.Y') . ' kl. ' . $date->format('H.i') . '</time>';
 }
 
 function eventPrice(?string $price): string

@@ -3,11 +3,70 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../../admin/session.php';
+require __DIR__ . '/../event-dates.php';
 
 startAdminSession();
 $administrator = requireAdmin();
-$title = 'Administration';
+
+$showPast = ($_GET['status'] ?? '') === 'afsluttede';
+$requestedSearch = $_GET['q'] ?? '';
+$search = is_string($requestedSearch) ? $requestedSearch : '';
+$eventCondition = $showPast ? 'NOT ' . CURRENT_EVENT_CONDITION : CURRENT_EVENT_CONDITION;
+$direction = $showPast ? 'DESC' : 'ASC';
+
+$query = connectToDatabase()->prepare(<<<SQL
+    SELECT events.title, events.starts_at, events.location, categories.name AS category
+    FROM events
+    JOIN categories ON categories.id = events.category_id
+    WHERE {$eventCondition}
+      AND LOCATE(:search COLLATE utf8mb4_0900_as_ci, events.title) > 0
+    ORDER BY events.starts_at {$direction}, events.id {$direction}
+    SQL);
+$query->execute([...eventDateParameters(), 'search' => $search]);
+$events = $query->fetchAll(PDO::FETCH_ASSOC);
+
+$view = $showPast ? 'afsluttede' : 'kommende og igangværende';
+$title = 'Arrangementer';
 require __DIR__ . '/../../admin/layout-start.php';
 ?>
-    <p class="admin-status">Du er logget ind som <?= htmlspecialchars($administrator['username']) ?>.</p>
+    <form class="admin-event-filter" method="get" action="/admin/oversigt.php">
+        <div>
+            <label for="event-search">Søg i titel</label>
+            <input id="event-search" name="q" type="search" value="<?= htmlspecialchars($search) ?>">
+        </div>
+        <div>
+            <label for="event-status">Vis arrangementer</label>
+            <select id="event-status" name="status">
+                <option value="aktuelle"<?= $showPast ? '' : ' selected' ?>>Kommende og igangværende</option>
+                <option value="afsluttede"<?= $showPast ? ' selected' : '' ?>>Afsluttede</option>
+            </select>
+        </div>
+        <button class="admin-button" type="submit">Søg</button>
+    </form>
+
+    <?php if ($events === []): ?>
+        <p class="admin-status">Ingen <?= $view ?> arrangementer<?= $search !== '' ? ' matcher søgningen' : '' ?>.</p>
+    <?php else: ?>
+        <ul class="admin-events" role="list">
+            <?php foreach ($events as $event): ?>
+                <li>
+                    <h2><?= htmlspecialchars($event['title']) ?></h2>
+                    <dl>
+                        <div>
+                            <dt>Starttid</dt>
+                            <dd><?= eventTime($event['starts_at']) ?></dd>
+                        </div>
+                        <div>
+                            <dt>Sted</dt>
+                            <dd><?= htmlspecialchars($event['location']) ?></dd>
+                        </div>
+                        <div>
+                            <dt>Kategori</dt>
+                            <dd><?= htmlspecialchars($event['category']) ?></dd>
+                        </div>
+                    </dl>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
 <?php require __DIR__ . '/../../admin/layout-end.php'; ?>

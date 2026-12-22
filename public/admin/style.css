@@ -18,18 +18,88 @@
     margin-block: 24px;
 }
 
-.admin-login label {
+.admin-login label,
+.admin-event-filter label {
     font-weight: 600;
 }
 
-.admin-login input:not([type="hidden"]) {
+.admin-login input:not([type="hidden"]),
+.admin-event-filter input,
+.admin-event-filter select {
     width: 100%;
     min-height: 44px;
-    margin-bottom: 8px;
     padding: 8px 14px;
     border: 1px solid var(--control-border);
     border-radius: 22px;
     background: var(--paper);
+}
+
+.admin-login input:not([type="hidden"]) {
+    margin-bottom: 8px;
+}
+
+.admin-event-filter {
+    display: grid;
+    gap: 12px;
+    margin-block: 24px;
+}
+
+.admin-event-filter > div {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+.admin-event-filter select {
+    font: inherit;
+    color: inherit;
+}
+
+.admin-event-filter .admin-button {
+    min-height: 44px;
+}
+
+.admin-events {
+    margin-block: 24px;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--detail-divider);
+}
+
+.admin-events li {
+    padding-block: 16px;
+    border-bottom: 1px solid var(--detail-divider);
+    overflow-wrap: anywhere;
+}
+
+.admin-events h2 {
+    font-size: 1.125rem;
+}
+
+.admin-events dl {
+    display: grid;
+    gap: 8px;
+    margin: 8px 0 0;
+}
+
+.admin-events dt {
+    font-weight: 600;
+}
+
+.admin-events dd {
+    margin: 0;
+}
+
+@media (min-width: 44rem) {
+    .admin-event-filter {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        align-items: end;
+    }
+
+    .admin-events dl {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+    }
 }
 
 .admin-button {
