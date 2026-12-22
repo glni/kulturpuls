@@ -18,10 +18,11 @@ Kør følgende ved MySQL-prompten.
 
 ```sql
 SOURCE /docker-entrypoint-initdb.d/01-admin-users.sql;
+SOURCE /docker-entrypoint-initdb.d/migrations/add-event-edit-revision.sql;
 EXIT;
 ```
 
-Migrationen kan køres igen. Den opretter tabellen, hvis den mangler, og bevarer eksisterende tabeller og data.
+Begge migrationer kan køres igen. Den første opretter administratortabellen, og den anden tilføjer revisionsnummeret til arrangementer. En frisk installation får revisionsfeltet fra databaseskemaet.
 
 ## Bevar billeder uploadet fra administrationen
 

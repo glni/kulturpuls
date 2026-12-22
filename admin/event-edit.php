@@ -8,7 +8,7 @@ require_once __DIR__ . '/../public/event-image.php';
 function findEventForEdit(PDO $database, int $id, bool $lock = false): ?array
 {
     $sql = 'SELECT id, title, description, starts_at, ends_at, location, price,
-                   minimum_age, category_id, scene_id, image_filename
+                   minimum_age, category_id, scene_id, image_filename, edit_revision
             FROM events WHERE id = ?';
     $query = $database->prepare($lock ? $sql . ' FOR UPDATE' : $sql);
     $query->execute([$id]);
@@ -69,7 +69,8 @@ function updateEventWithUpload(PDO $database, int $id, string $version, array $e
             UPDATE events
             SET title = :title, description = :description, starts_at = :starts_at,
                 ends_at = :ends_at, location = :location, price = :price, minimum_age = :minimum_age,
-                category_id = :category_id, scene_id = :scene_id, image_filename = :image_filename
+                category_id = :category_id, scene_id = :scene_id, image_filename = :image_filename,
+                edit_revision = edit_revision + 1
             WHERE id = :id
             SQL);
         $query->execute([...$event, 'image_filename' => $upload['filename'] ?? $oldFilename, 'id' => $id]);

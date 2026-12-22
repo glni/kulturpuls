@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS `events` (
 	`minimum_age` INTEGER,
 	`scene_id` INTEGER UNSIGNED,
 	`image_filename` VARCHAR(255),
+	`edit_revision` BIGINT UNSIGNED NOT NULL DEFAULT 0,
 	PRIMARY KEY(`id`)
 );
 
