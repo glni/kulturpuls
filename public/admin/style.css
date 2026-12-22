@@ -127,3 +127,41 @@
     color: var(--accent);
     font-weight: 600;
 }
+
+a.admin-button {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+
+.admin-event-form {
+    display: grid;
+    gap: 16px;
+    max-width: 36rem;
+    margin-block: 24px;
+}
+
+.admin-event-field {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+.admin-event-field label {
+    font-weight: 600;
+}
+
+.admin-event-field :is(input, select, textarea) {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid var(--control-border);
+    border-radius: 12px;
+    background: var(--paper);
+    color: inherit;
+    font: inherit;
+}
+
+.admin-event-field [aria-invalid="true"] {
+    border-color: #861b29;
+}

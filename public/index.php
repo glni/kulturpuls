@@ -70,7 +70,9 @@ function eventImageUrl(?string $filename): ?string
         return null;
     }
 
-    return is_file(__DIR__ . '/assets/' . $filename) ? 'assets/' . rawurlencode($filename) : null;
+    $directory = preg_match('/\A[a-f0-9]{32}\.(?:jpg|png|webp)\z/', $filename)
+        && is_file(__DIR__ . '/uploads/' . $filename) ? 'uploads/' : 'assets/';
+    return is_file(__DIR__ . '/' . $directory . $filename) ? $directory . rawurlencode($filename) : null;
 }
 
 ?>

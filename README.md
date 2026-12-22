@@ -23,6 +23,18 @@ EXIT;
 
 Migrationen kan køres igen. Den opretter tabellen, hvis den mangler, og bevarer eksisterende tabeller og data.
 
+## Bevar billeder uploadet fra administrationen
+
+Kør `docker compose up -d --build` efter opdateringen. Compose monterer det navngivne volumen `event_uploads` under `public/uploads`. Apache serverer billederne som statiske filer, og MySQL gemmer deres filnavne. Eksisterende programbilleder ligger fortsat i `public/assets`.
+
+Opret et aktuelt arrangement med et billede, og åbn arrangementets kort og detaljevisning i festivalprogrammet. Kør derefter følgende fra projektmappen, og genindlæs festivalprogrammet. Arrangementet og billedet skal stadig vises begge steder.
+
+```powershell
+docker compose up -d --force-recreate
+```
+
+Compose genbruger `event_uploads` og `mysql_data`, når containerne genskabes under samme Compose-projektnavn. Kommandoen `docker compose down -v` sletter begge volumener. Tag backup af både database og uploadvolumen, hvis data skal kunne gendannes.
+
 ## Opret en administrator
 
 ```powershell

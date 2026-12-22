@@ -7,6 +7,8 @@ require __DIR__ . '/../event-dates.php';
 
 startAdminSession();
 $administrator = requireAdmin();
+$eventCreated = $_SESSION['admin_event_created'] ?? false;
+unset($_SESSION['admin_event_created']);
 
 $showPast = ($_GET['status'] ?? '') === 'afsluttede';
 $requestedSearch = $_GET['q'] ?? '';
@@ -29,6 +31,9 @@ $view = $showPast ? 'afsluttede' : 'kommende og igangværende';
 $title = 'Arrangementer';
 require __DIR__ . '/../../admin/layout-start.php';
 ?>
+    <?php if ($eventCreated): ?>
+        <p class="admin-status" role="status">Arrangementet er oprettet.</p>
+    <?php endif; ?>
     <form class="admin-event-filter" method="get" action="/admin/oversigt.php">
         <div>
             <label for="event-search">Søg i titel</label>
@@ -43,6 +48,11 @@ require __DIR__ . '/../../admin/layout-start.php';
         </div>
         <button class="admin-button" type="submit">Søg</button>
     </form>
+
+    <a class="admin-button" href="/admin/opret.php?<?= htmlspecialchars(http_build_query([
+        'q' => $search,
+        'status' => $showPast ? 'afsluttede' : 'aktuelle',
+    ])) ?>">Opret arrangement</a>
 
     <?php if ($events === []): ?>
         <p class="admin-status">Ingen <?= $view ?> arrangementer<?= $search !== '' ? ' matcher søgningen' : '' ?>.</p>
